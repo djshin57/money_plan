@@ -501,7 +501,7 @@ const AI_PROMPT=`당신은 한국 개인 재무 상담가입니다. 아래는 �
 3. 세후 예금금리 = 금리×(1−0.154). 보증대출 금리보다 낮으면 비상금·상환대비를 넘는 안전자산은 대출 상환이 우위인지 숫자로 비교
 4. 위험자산 비중 w* = (기대수익−기준금리)/(γσ²). 보증대출이 남아 있으면 기준금리=대출금리. 시장 상황상 가정을 바꿀 근거가 있으면 제시
 5. ETF 목표: 전세계·S&P500 54 / 나스닥100 27 / 금 9 / 하락 대기(MMF) 10, 반도체·자사주 0. 5%p 넘게 벗어나면 새 자금으로 맞출 매수 금액 제시(매도는 최후 수단)
-6. 하락 대기자금: 전고점 대비 −10/−20/−30/−40%에서 20/30/30/20% 집행 — 지금 단계와 금액
+6. 하락 대기자금: 전고점 대비 −10/−20/−30/−40%에서 각 1/4씩 집행 — 지금 단계와 금액
 7. 특별성과급: 설정의 DS 영업이익 가정이 최신 전망과 다르면 바꿀 값과 영향
 8. 자사주·삼성전자는 인적자본과 같은 위험이므로 매도 가능분은 매도 원칙, 예외면 근거
 
@@ -523,7 +523,9 @@ function consultText(){
   TAB=prev;['a','b','c'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==prev));
   opened.forEach(d=>d.open=false);refresh();
   const raw=localData();delete raw._pw;delete raw._remoteT;
-  return `${AI_PROMPT}\n\n오늘: ${new Date().toLocaleDateString('ko-KR')}\n주가 기준: ${PRICES?.updated||'없음'}\n\n## 앱 계산 결과\n${parts.join('\n\n')}\n\n## 원본 설정값\n${JSON.stringify(raw)}`}
+  return `${AI_PROMPT}\n\n오늘: ${new Date().toLocaleDateString('ko-KR')}\n주가 기준: ${PRICES?.updated||'없음'} (종목별 가격일이 오늘과 다르거나 실패 목록에 있으면 오래된 가격이니 웹에서 현재가를 확인할 것)
+종목별 가격일: ${Object.entries(PRICES?.items||{}).map(([c,x])=>`${c} ${x.name||''} ${x.price} ${x.cur||''} (${x.date||'날짜 없음'})`).join('; ')||'없음'}
+갱신 실패 종목: ${(PRICES?.failed||[]).join(', ')||'없음'}\n\n## 앱 계산 결과\n${parts.join('\n\n')}\n\n## 원본 설정값\n${JSON.stringify(raw)}`}
 $('btnAI').onclick=()=>{
   const txt=consultText(),box=$('aiText');
   $('aiCard').classList.remove('hide');box.value=txt;

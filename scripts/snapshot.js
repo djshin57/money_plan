@@ -17,7 +17,7 @@ srv.listen(0,'127.0.0.1',async()=>{
   await p.goto(url);await p.evaluate(x=>{localStorage.clear();localStorage.setItem('ap5__pw',x)},pw);
   await p.goto(url);await p.waitForTimeout(4000);
   const sync=await p.innerText('#syncInfo');
-  if(/비밀번호/.test(sync)){console.error('복호화 실패: '+sync);await b.close();srv.close();process.exit(3)}
+  if(!/설정 파일 (새 버전 적용|최신)/.test(sync)){console.error('설정을 불러오지 못했습니다 (파일 없음 또는 비밀번호 오류): '+sync);await b.close();srv.close();process.exit(3)}
   const out=['# 플래너 스냅샷 '+new Date().toISOString(),'상태: '+sync];
   for(const [t,name] of [['a','이번 달'],['b','자산'],['c','미래']]){
     await p.click(`[data-t=${t}]`);await p.waitForTimeout(800);

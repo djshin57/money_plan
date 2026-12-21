@@ -28,8 +28,13 @@ def main():
             pt = AESGCM(key(pw, d(f["salt"]), f["it"])).decrypt(d(f["iv"]), d(f["ct"]), None)
         except Exception:
             sys.exit("복호화 실패: 비밀번호를 확인하세요.")
-        os.makedirs(os.path.dirname(PLAIN), exist_ok=True)
-        json.dump(json.loads(pt), open(PLAIN, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        d_ = os.path.dirname(PLAIN)
+        os.makedirs(d_, mode=0o700, exist_ok=True)
+        os.chmod(d_, 0o700)  # 평문은 소유자만 읽도록
+        fd = os.open(PLAIN, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(json.loads(pt), fh, ensure_ascii=False, indent=1)
         print("->", PLAIN, "(updated", f.get("updated"), ")")
     else:
         o = json.load(open(PLAIN, encoding="utf-8"))
