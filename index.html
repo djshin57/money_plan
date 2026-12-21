@@ -52,10 +52,11 @@ svg{width:100%;height:auto}
 <div class="note" id="syncInfo" style="margin:-4px 0 10px"></div>
 <div id="aiCard" class="banner hide"><b>AI 컨설팅</b> <button class="sub" id="btnAIx" style="margin:0 0 0 6px;padding:2px 8px">닫기</button>
 <ol style="margin:6px 0 4px">
-<li id="aiMsg">내 자산 계산 결과와 컨설팅 요청문을 복사했습니다.</li>
+<li id="aiMsg">복사 중…</li>
 <li>새 탭의 claude.ai에서 모델을 <b>Opus</b>로 고르고 <b>웹 검색</b>을 켭니다.</li>
-<li>입력창에 붙여넣고 보냅니다. 새 탭이 안 열렸으면 <a href="https://claude.ai/new" target="_blank" rel="noopener">claude.ai</a>를 직접 여세요.</li>
+<li>입력창에 붙여넣고 보냅니다.</li>
 </ol>
+<div style="display:flex;gap:8px;margin:6px 0"><button class="sub" id="btnAIc" style="margin:0">다시 복사</button><a class="sub" href="https://claude.ai/new" target="_blank" rel="noopener" style="padding:6px 12px;border-radius:8px;text-decoration:none;border:1px solid #ccc">claude.ai 열기</a></div>
 <div class="note">보고서가 바꾸라고 제안한 설정값은 이 앱 설정에서 직접 바꾸면 됩니다.</div>
 <textarea id="aiText" class="hide" readonly style="width:100%;height:160px;margin-top:6px;font-size:12px"></textarea></div>
 <div id="pwCard" class="banner hide"><b>설정 파일 비밀번호</b><div class="note">저장소의 암호화된 설정 파일을 열려면 이 기기에서 한 번만 입력하세요.</div>
@@ -526,13 +527,22 @@ function consultText(){
   return `${AI_PROMPT}\n\n오늘: ${new Date().toLocaleDateString('ko-KR')}\n주가 기준: ${PRICES?.updated||'없음'} (종목별 가격일이 오늘과 다르거나 실패 목록에 있으면 오래된 가격이니 웹에서 현재가를 확인할 것)
 종목별 가격일: ${Object.entries(PRICES?.items||{}).map(([c,x])=>`${c} ${x.name||''} ${x.price} ${x.cur||''} (${x.date||'날짜 없음'})`).join('; ')||'없음'}
 갱신 실패 종목: ${(PRICES?.failed||[]).join(', ')||'없음'}\n\n## 앱 계산 결과\n${parts.join('\n\n')}\n\n## 원본 설정값\n${JSON.stringify(raw)}`}
-$('btnAI').onclick=()=>{
-  const txt=consultText(),box=$('aiText');
-  $('aiCard').classList.remove('hide');box.value=txt;
-  window.open('https://claude.ai/new','_blank','noopener');
-  const fail=()=>{box.classList.remove('hide');box.focus();box.select();
-    $('aiMsg').innerHTML='자동 복사가 안 됐습니다. 아래 글을 <b>전체 선택 후 복사</b>하세요.'};
-  try{navigator.clipboard.writeText(txt).then(()=>{box.classList.add('hide');$('aiMsg').textContent=`내 자산 계산 결과와 컨설팅 요청문을 복사했습니다 (${txt.length.toLocaleString()}자).`},fail)}catch(e){fail()}};
+function copySync(txt){const ta=document.createElement('textarea');ta.value=txt;
+  ta.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';document.body.appendChild(ta);
+  ta.focus();ta.select();try{ta.setSelectionRange(0,txt.length)}catch(e){}
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok}
+let AI_TXT='';
+function aiCopied(){$('aiText').classList.add('hide');$('aiMsg').textContent=`복사 완료 (${AI_TXT.length.toLocaleString()}자). claude.ai에 붙여넣으세요.`}
+function aiFail(){const box=$('aiText');box.classList.remove('hide');box.focus();box.select();
+  $('aiMsg').innerHTML='자동 복사가 막혔습니다. 아래 글을 <b>길게 눌러 전체 선택 → 복사</b>한 뒤 <b>claude.ai 열기</b>를 누르세요.'}
+function aiCopy(){if(copySync(AI_TXT)){aiCopied();return Promise.resolve(true)}
+  if(navigator.clipboard?.writeText)return navigator.clipboard.writeText(AI_TXT).then(()=>{aiCopied();return true},()=>{aiFail();return false});
+  aiFail();return Promise.resolve(false)}
+// 복사를 먼저 끝낸 뒤 새 탭을 연다 (탭을 먼저 열면 앱이 포커스를 잃어 브라우저가 복사를 막음)
+$('btnAI').onclick=()=>{AI_TXT=consultText();$('aiText').value=AI_TXT;$('aiCard').classList.remove('hide');
+  if(copySync(AI_TXT)){aiCopied();window.open('https://claude.ai/new','_blank','noopener')}
+  else aiCopy()};
+$('btnAIc').onclick=()=>{aiCopy()};
 $('btnAIx').onclick=()=>$('aiCard').classList.add('hide');
 
 $('btnPw').onclick=()=>{LS.set('_pw',$('pw').value);LS.set('_remoteT','');$('pwMsg').textContent='';$('pw').value='';syncAll()};
