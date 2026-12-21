@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자산분배 플래너</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1b2430;--mute:#6a7686;--line:#e4e8ee;--a:#2455d6;--ok:#17803d;--warn:#b45309;--bad:#b91c1c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:14px}
+h1{font-size:19px;margin:6px 0 10px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;padding:11px 4px;border:1px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--a);color:#fff;border-color:var(--a)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+label{display:block;font-size:12px;color:var(--mute)}
+input,select{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;background:#fff;margin-top:3px}
+input[type=checkbox]{width:auto;margin-right:6px}
+button{font:inherit;cursor:pointer}
+.go{background:var(--a);color:#fff;border:0;border-radius:10px;padding:11px 16px;font-weight:600;margin-top:10px}
+.sub{background:#fff;color:var(--a);border:1px solid var(--a);border-radius:10px;padding:9px 14px;margin-top:10px}
+.x{background:none;border:0;color:var(--bad);padding:4px 6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.big{font-size:21px;font-weight:700}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+.kpi div{background:#f2f5fb;border-radius:10px;padding:9px 11px}
+.kpi small{display:block;color:var(--mute);font-size:12px}
+.note{color:var(--mute);font-size:12.5px}
+.hide{display:none}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#e8edf5}
+.ok{background:#dcf4e4;color:var(--ok)}.warn{background:#fdf0d5;color:var(--warn)}.bad{background:#fde2e2;color:var(--bad)}
+.up{color:var(--bad)}.dn{color:#1d4ed8}
+ul,ol{margin:6px 0;padding-left:20px}li{margin:4px 0}
+details>summary{cursor:pointer;font-weight:600}
+details details{margin-top:10px}
+.why{color:var(--mute);font-size:12.5px}
+.alert{padding:8px 11px;border-radius:8px;margin-top:8px;font-size:13.5px}.alert.bad{background:#fde2e2;color:#7f1d1d}
+.banner{background:#fdf0d5;border:1px solid #f3d9a4;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+svg{width:100%;height:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>자산분배 플래너</h1>
+<div id="banner" class="banner hide">처음이면 아래 <b>설정 → 데이터 가져오기</b>로 내 설정 파일을 불러오세요. 모든 금액은 이 브라우저에만 저장됩니다.</div>
+<div class="tabs">
+<button class="on" data-t="a">이번 달</button>
+<button data-t="b">자산</button>
+<button data-t="c">미래</button>
+</div>
+
+<!-- 이번 달 -->
+<div id="t-a">
+<div id="out-plan"></div>
+<div class="card"><h2>성과급·목돈이 들어왔을 때</h2>
+<div class="grid">
+<label>종류<select id="kind"><option value="o">연 성과급 (1월)</option><option value="o2">특별성과급 주식 매도대금</option><option value="x">연말정산 환급·남은 생활비·기타</option></select></label>
+<label>입금액(원)<input data-n id="inAmt" value="0"></label>
+</div>
+<button class="go" id="btnA">어디에 나눌지 보기</button>
+<div id="out-a"></div></div>
+<div class="card"><details><summary>배분 원칙과 근거</summary><div id="out-rule"></div></details></div>
+<div class="card"><details><summary>특별성과급 예상 (영업이익 기반)</summary><div id="out-d"></div></details></div>
+</div>
+
+<!-- 자산 -->
+<div id="t-b" class="hide">
+<div id="out-b"></div>
+<div class="card"><h2>보유 종목</h2><div id="out-h"></div>
+<div class="grid" style="margin-top:8px">
+<label>계좌<select id="hAcct"><option>ISA</option><option>연금저축</option><option>일반</option><option>자사주(잠금)</option></select></label>
+<label>종목코드 <span class="note">예: 379800, QQQ</span><input id="hCode"></label>
+<label>수량<input id="hQty" inputmode="decimal"></label>
+<label>평균 매수가 <span class="note">원 또는 달러</span><input id="hAvg" inputmode="decimal"></label>
+</div>
+<button class="sub" id="btnH">종목 추가</button>
+<div class="note" style="margin-top:6px" id="pxInfo"></div></div>
+<div class="card"><h2>분기 점검 (3개월에 한 번)</h2>
+<div class="note" style="margin-bottom:6px">추정값이 미리 채워져 있습니다. 실제 잔액과 다른 칸만 고치고 확정하세요.</div>
+<div class="grid">
+<label>비상금(파킹)<input data-n id="qEmer"></label>
+<label>상환 대비 적립금<input data-n id="qRes"></label>
+<label>생활비통장 잔액<input data-n id="qLiv" value="0"></label>
+<label>보증보험대출 잔액<input data-n id="qG"></label>
+<label>올해 연금저축 납입액<input data-n id="qPen"></label>
+<label>올해 ISA 납입액<input data-n id="qIsa"></label>
+</div>
+<button class="go" id="btnQ">이 값으로 확정</button><div id="out-q"></div></div>
+<div class="card"><details><summary>기록한 성과급 분배</summary><div id="out-ev"></div></details></div>
+</div>
+
+<!-- 미래 -->
+<div id="t-c" class="hide"><div id="out-c"></div></div>
+
+<!-- 설정 -->
+<div class="card"><details id="dSet"><summary>설정</summary>
+<h2 style="margin-top:10px">데이터</h2>
+<div class="note">금액·보유 종목은 이 브라우저(localStorage)에만 있습니다. 다른 기기에서는 내보낸 파일을 가져오세요.</div>
+<button class="sub" id="btnExp">데이터 내보내기 (파일)</button>
+<label style="margin-top:10px">데이터 가져오기 (파일 선택)<input type="file" id="fImp" accept=".json,application/json"></label>
+
+<h2 style="margin-top:14px">소득·생활비</h2>
+<div class="grid">
+<label>월 실수령<input data-n id="net" value="0"></label>
+<label>생활비통장 월 이체액<input data-n id="living" value="0"></label>
+<label>위 두 금액의 기준 월<input type="month" id="baseM" value="2027-03"></label>
+<label>실수령 연 상승률(%)<input id="g" value="4.7"></label>
+<label>물가 상승률(%)<input id="inf" value="2.5"></label>
+<label>계약연봉(세전, 기준 연도)<input data-n id="sal" value="0"></label>
+<label>연봉 기준 연도<input id="salY" value="2026"></label>
+<label>연봉 상승률(%)<input id="salG" value="5.6"></label>
+<label>관리비(월)<input data-n id="mgmt" value="0"></label>
+<label>재산세(연)<input data-n id="prop" value="0"></label>
+<label>보증보험료(연)<input data-n id="fee" value="0"></label>
+<label>기타 소득공제 추정<input data-n id="ded" value="0"></label>
+</div>
+<h2 style="margin-top:14px">대출</h2>
+<div class="grid">
+<label>회사 대출 원금<input data-n id="sP" value="0"></label>
+<label>회사 대출 본인금리(%)<input id="sRate" value="1.5"></label>
+<label>원리금 상환 시작 월<input type="month" id="sStart" value="2030-02"></label>
+<label>상환 개월 수<input id="sN" value="120"></label>
+<label>회사 지원 전 금리(%)<input id="supRate" value="4.6"></label>
+<label class="note" style="align-self:end"><input type="checkbox" id="supOn" checked>이자지원 세금 반영</label>
+<label>보증보험대출 금리(%)<input id="gRate" value="4.04"></label>
+</div>
+<h2 style="margin-top:14px">성과급</h2>
+<div class="grid">
+<label>연 성과급 세후(첫해)<input data-n id="opi" value="0"></label>
+<label>연 성과급 세전(첫해)<input data-n id="opiG" value="0"></label>
+<label>연 성과급 첫 반영 연도<input id="opiY" value="2028"></label>
+<label>특별성과급 기준 금액(세전)<input data-n id="cal" value="0"></label>
+<label>기준 영업이익(조)<input id="calOp" value="0"></label>
+<label>기준 연봉<input data-n id="calSal" value="0"></label>
+<label>영업이익 첫해(조)<input id="op1" value="0"></label>
+<label>영업이익 둘째 해(조)<input id="op2" value="0"></label>
+<label>영업이익 이후 연평균(조)<input id="opL" value="0"></label>
+<label>첫 지급 연도 (4월)<input id="spY" value="2027"></label>
+<label>지급 횟수<input id="spN" value="10"></label>
+<label>지급 조건 영업이익(조, 첫 3년)<input id="opTh" value="0"></label>
+<label>둘째 지급부터 계수(%) <span class="note">적자 사업부 패널티 등</span><input id="spF" value="100"></label>
+<label>개인 보정(%)<input id="adj" value="100"></label>
+<label>원천징수율(%)<input id="wh" value="49.5"></label>
+<label>주가 연 변동(%)<input id="px" value="0"></label>
+</div>
+<h2 style="margin-top:14px">투자</h2>
+<div class="grid">
+<label>투자 성향<select id="gam"><option value="2">공격 (γ=2)</option><option value="3" selected>중립 (γ=3)</option><option value="4">보수 (γ=4)</option></select></label>
+<label>주식 기대수익률(%)<input id="mu" value="6.5"></label>
+<label>주식 변동성(%)<input id="sig" value="16"></label>
+<label>예금·파킹 금리(%)<input id="rP" value="2.8"></label>
+<label>집값 연 상승률(%)<input id="h" value="2"></label>
+</div>
+<h2 style="margin-top:14px">마지막으로 확인한 잔액 <span class="note">(분기 점검 시 자동 갱신)</span></h2>
+<div class="grid">
+<label>확인 월<input type="month" id="asOf" value="2027-03"></label>
+<label>비상금<input data-n id="emer" value="0"></label>
+<label>상환 대비 적립금<input data-n id="res" value="0"></label>
+<label>ETF 투자자산<input data-n id="risk" value="0"></label>
+<label>연금저축 잔액<input data-n id="pen" value="0"></label>
+<label>올해 연금저축 납입액<input data-n id="penPaid" value="0"></label>
+<label>올해 ISA 납입액<input data-n id="isaPaid" value="0"></label>
+<label>집 시세<input data-n id="house" value="0"></label>
+<label>회사 대출 잔액<input data-n id="sBal" value="0"></label>
+<label>보증보험대출 잔액<input data-n id="gBal" value="0"></label>
+</div>
+</details>
+<div class="note" style="margin-top:8px">참고용 계산기입니다. 세법·회사 제도·주가는 직접 확인하세요.</div></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+const man=n=>(n<0?'-':'')+Math.round(Math.abs(n)/1e4).toLocaleString('ko-KR')+'만';
+const eok=n=>(n/1e8).toFixed(2)+'억';
+const pct=x=>isFinite(x)?Math.round(x*100)+'%':'-';
+const num=s=>{const x=parseFloat(String(s).replace(/,/g,''));return isNaN(x)?0:x};
+const v=id=>num($(id).value), pc=id=>v(id)/100;
+const mi=s=>{if(!s)return null;const[a,b]=s.split('-').map(Number);return a*12+b-1};
+const ym=m=>Math.floor(m/12)+'-'+String(m%12+1).padStart(2,'0');
+const NOW=(()=>{const d=new Date();return d.getFullYear()*12+d.getMonth()})();
+const END=2046*12+11, INS=0.04, HAIR=0.5, K='ap5_';
+const LS={get(k,d){try{const x=localStorage.getItem(K+k);return x===null?d:x}catch(e){return d}},set(k,x){try{localStorage.setItem(K+k,x)}catch(e){}}};
+const J={get(k,d){try{return JSON.parse(LS.get('_'+k,'null'))??d}catch(e){return d}},set(k,x){LS.set('_'+k,JSON.stringify(x))}};
+
+// 입력값 저장/복원
+const FIELDS=[...document.querySelectorAll('#dSet input:not([type=file]),#dSet select,#kind')];
+FIELDS.forEach(e=>{
+  const sv=LS.get(e.id,null);
+  if(sv!==null){if(e.type==='checkbox')e.checked=sv==='1';else e.value=sv}
+  const save=()=>LS.set(e.id,e.type==='checkbox'?(e.checked?'1':'0'):e.value);
+  e.addEventListener('change',()=>{save();refresh()});e.addEventListener('input',save);
+  if(e.dataset.n!==undefined)e.addEventListener('blur',()=>{e.value=num(e.value).toLocaleString('ko-KR');save()});
+});
+document.querySelectorAll('input[data-n]').forEach(e=>{if(!e.closest('#dSet'))e.addEventListener('blur',()=>{e.value=num(e.value).toLocaleString('ko-KR')})});
+
+// ================= 모델 =================
+const pmt=(P,r,n)=>n<=0?0:r===0?P/n:P*r/(1-Math.pow(1+r,-n));
+function incomeTax(x){const B=[[14e6,.06],[50e6,.15],[88e6,.24],[150e6,.35],[300e6,.38],[500e6,.40],[1e9,.42],[Infinity,.45]];let prev=0,t=0;for(const[u,r]of B){if(x>prev)t+=(Math.min(x,u)-prev)*r;prev=u}return t}
+function P(){const p={net:v('net'),living:v('living'),baseM:mi($('baseM').value)??NOW,g:pc('g'),inf:pc('inf'),sal:v('sal'),salY:v('salY'),salG:pc('salG'),
+  mgmt:v('mgmt'),prop:v('prop'),fee:v('fee'),ded:v('ded'),sP:v('sP'),sRate:pc('sRate'),sStart:mi($('sStart').value)??END+1,sN:v('sN'),
+  supRate:pc('supRate'),supOn:$('supOn').checked,gRate:pc('gRate'),opi:v('opi'),opiG:v('opiG'),opiY:v('opiY'),
+  cal:v('cal'),calOp:v('calOp'),calSal:v('calSal'),op1:v('op1'),op2:v('op2'),opL:v('opL'),spY:v('spY'),spN:v('spN'),opTh:v('opTh'),
+  spF:pc('spF'),adj:pc('adj'),wh:pc('wh'),px:pc('px'),gam:+$('gam').value,mu:pc('mu'),sig:pc('sig'),rP:pc('rP'),h:pc('h')};
+  p.sEnd=p.sStart+p.sN;p.bump=p.sStart-6;return p}
+function SNAP(){return{d:mi($('asOf').value)??NOW,emer:v('emer'),res:v('res'),risk:v('risk'),pen:v('pen'),penPaid:v('penPaid'),
+  isaPaid:v('isaPaid'),house:v('house'),sBal:v('sBal'),gBal:v('gBal')}}
+function supTax(p){const sup=p.sP*Math.max(0,p.supRate-p.sRate),base=Math.max(0,p.sal+p.opiG-p.ded);return p.supOn?(incomeTax(base+sup)-incomeTax(base))*1.1:0}
+function costs(p,m){const t=(m-p.baseM)/12;return{inc:p.net*Math.pow(1+p.g,t),liv:p.living*Math.pow(1+p.inf,t),fix:p.mgmt+(p.prop+p.fee)/12+supTax(p)/12}}
+const SPAY=p=>pmt(p.sP,p.sRate/12,p.sN);
+const loanPay=(p,m,sBal)=>m>=p.sStart&&m<p.sEnd?SPAY(p):(m<p.sStart?sBal*p.sRate/12:0);
+
+// 특별성과급: Y년 4월 지급, 기준은 Y-1년 영업이익
+const opOf=(p,y)=>y<=p.spY-1?p.op1:y===p.spY?p.op2:p.opL;
+const salOf=(p,y)=>p.sal*Math.pow(1+p.salG,y-p.salY);
+function spGross(p,Y){if(!p.cal||!p.calOp||!p.calSal||Y<p.spY||Y>=p.spY+p.spN)return 0;const y=Y-1,op=opOf(p,y);
+  if(Y<p.spY+3&&op<p.opTh)return 0;return p.cal*(op/p.calOp)*(salOf(p,y)/p.calSal)*p.adj*(Y>p.spY?p.spF:1)}
+function spRefund(p,Y){const G=spGross(p,Y);if(!G)return 0;const base=Math.max(0,salOf(p,Y)+p.opiG*Math.pow(1+p.salG,Y-p.opiY+1)-p.ded);
+  return Math.max(0,G*p.wh-(incomeTax(base+G)-incomeTax(base))*1.1)}
+function schedule(p,scn,from){const E={},add=(m,a,k,g)=>{if(a>1&&m>from)(E[m]=E[m]||[]).push({a,k,g})};
+  for(let Y=p.opiY;Y<=2046;Y++)add(Y*12,p.opi*scn*Math.pow(1+p.salG,Y-p.opiY),'opi');
+  for(let Y=p.spY;Y<p.spY+p.spN;Y++){const N=spGross(p,Y)*(1-p.wh-INS);
+    for(let k=0;k<3;k++)add((Y+k)*12+3,N/3*Math.pow(1+p.px,k),'sp',Y*12+3);
+    add((Y+1)*12+1,spRefund(p,Y),'refund',Y*12+3)}
+  return E}
+function lockedValue(p,m){let s=0;for(let Y=p.spY;Y<p.spY+p.spN;Y++){const g=Y*12+3;if(m<g)continue;const N=spGross(p,Y)*(1-p.wh-INS);
+  for(let k=1;k<3;k++)if(m<g+12*k)s+=N/3*Math.pow(1+p.px,(m-g)/12)}return s}
+
+// 목표 금액
+function ess(p,st,m){const mm=m>=p.bump&&m<p.sStart?p.sStart:m,c=costs(p,mm);return c.liv+c.fix+loanPay(p,mm,st.sBal)+st.gBal*p.gRate/12}
+const cred=(e,m)=>e.k==='opi'?HAIR:(e.g<=m?(e.k==='sp'?0.7:1):0);
+function need(p,st,m,E){let S=0,mx=0;const pay=SPAY(p),gi=st.gBal*p.gRate/12;
+  for(let t=Math.max(m+1,p.sStart);t<p.sEnd;t++){const c=costs(p,t);
+    S+=Math.max(0,c.liv+c.fix+pay+gi-c.inc)-(E[t]||[]).reduce((a,e)=>a+e.a*cred(e,m),0);if(S>mx)mx=S}
+  return mx}
+const wStar=(p,r)=>p.sig>0?Math.min(1,Math.max(0,(p.mu-r)/(p.gam*p.sig*p.sig))):0;
+
+// 배분: 모든 돈에 같은 순서
+function alloc(p,st,m,amt,E){
+  const d={em:0,rs:0,pen:0,rp:0,iv:0,safe:0};let left=Math.max(0,amt);
+  const e6=6*ess(p,st,m),nd=need(p,st,m,E),take=x=>{x=Math.max(0,Math.min(x,left));left-=x;return x};
+  d.em=take(e6-st.emer);d.rs=take(nd-st.res);d.pen=take(6e6-st.penPaid);
+  const w1=wStar(p,p.gRate),w2=wStar(p,p.rP);
+  if(left>0){if(st.gBal>0){const iv=left*w1,rp=Math.min(left-iv,st.gBal),rest=left-iv-rp;d.iv=iv+rest*w2;d.rp=rp;d.safe=rest*(1-w2)}
+    else{d.iv=left*w2;d.safe=left*(1-w2)}}
+  return{d,e6,nd,w1,w2}}
+function applyD(st,d,isa){st.emer+=d.em;st.res+=d.rs+d.safe;st.pen+=d.pen;st.penPaid+=d.pen;st.gBal=Math.max(0,st.gBal-d.rp);st.risk+=d.iv;st.isaPaid+=(isa||0)}
+const isaUse=(st,d)=>Math.min(d.iv+d.rs+d.safe,Math.max(0,20e6-st.isaPaid));
+const ETF=[['하락 대기자금',.10,'MMF·CMA에 두고 전고점 대비 -10/-20/-30/-40%에서 1/4씩 투입'],['전세계·S&P500',.54,'KODEX 미국S&P500(379800), TIGER 미국S&P500(360750) 등'],['나스닥100',.27,'TIGER 미국나스닥100(133690) 등'],['금 현물',.09,'ACE KRX금현물(411060) 등']];
+function rowsFor(p,st,R){
+  const d=R.d,L=[];let isa=Math.max(0,20e6-st.isaPaid);const add=(k,a,dest)=>{if(a>=1)L.push({k,a,dest})};
+  const ivISA=Math.min(d.iv,isa);isa-=ivISA;
+  add('비상금',d.em,`파킹통장·MMF · 필수지출 6개월치 ${man(R.e6)}원까지`);
+  add('상환 대비 적립',d.rs,`${isa>0?'ISA 안 예금·단기채':'예금·CMA'} · 대출 상환이 늘어나는 기간의 부족분 중 확실한 돈으로 못 메우는 ${man(R.nd)}원까지`);
+  add('연금저축 납입',d.pen,'연금저축 → S&P500 60 / 나스닥100 30 / 금 10 · 세액공제 13.2%');
+  add('보증보험대출 상환',d.rp,`500만 원 모이면 중도상환 · 확정 수익 ${(p.gRate*100).toFixed(2)}%`);
+  if(d.iv>=1)ETF.forEach(([n,w,dest])=>add('ETF · '+n,d.iv*w,dest+(ivISA>=d.iv-1?' (ISA)':' (ISA 한도 후 일반계좌)')));
+  add('안전자산 (예금·채권)',d.safe,`대출을 다 갚은 뒤 주식 ${pct(R.w2)}를 뺀 나머지`);
+  return L}
+const tbl=(L,total)=>'<table>'+L.map(x=>`<tr><td><b>${x.k}</b><div class="why">${x.dest}</div></td><td class="n"><b>${won(x.a)}</b></td>${total?`<td class="n">${pct(x.a/total)}</td>`:''}</tr>`).join('')+'</table>';
+
+// ================= 잔액 추정 =================
+const evList=()=>J.get('events',[]);
+function step(p,st,m,E,auto){ // 한 달 진행. auto: 월급 배분 적용
+  if(m%12===0){st.penPaid=0;st.isaPaid=0}
+  st.emer*=1+p.rP/12;st.res*=1+p.rP/12;st.risk*=1+p.mu/12;st.pen*=1+p.mu/12;st.house*=Math.pow(1+p.h,1/12);
+  const c=costs(p,m),sInt=st.sBal*p.sRate/12,sPay=loanPay(p,m,st.sBal);
+  if(m>=p.sStart&&m<p.sEnd)st.sBal=Math.max(0,st.sBal-(sPay-sInt));
+  const sur=c.inc-c.liv-c.fix-sPay-st.gBal*p.gRate/12;
+  if(auto){if(sur>=0){const R=alloc(p,st,m,sur,E);applyD(st,R.d,isaUse(st,R.d))}
+    else{let n=-sur;for(const k of['res','emer','risk']){const t=Math.min(st[k],n);st[k]-=t;n-=t}st.short=(st.short||0)+n}}
+  return sur}
+function estNow(p){
+  const st=SNAP(),E=schedule(p,.5,NOW),ev=evList(),hold=J.get('hold',[]),px=PRICES;
+  const apply=m=>ev.filter(e=>e.m===m).forEach(e=>applyD(st,e.d,e.isa));
+  apply(st.d);
+  for(let m=st.d+1;m<=NOW;m++){step(p,st,m,E,true);apply(m)}
+  st.d=Math.max(st.d,NOW);
+  const hv=holdValue(hold,px);
+  if(hv.n>0){st.risk=hv.ISA+hv['일반'];if(hv.pn>0)st.pen=hv['연금저축']}
+  st.self=hv['자사주(잠금)'];
+  return st}
+
+// ================= 주가 =================
+let PRICES=null;
+function priceOf(code){const it=PRICES?.items?.[code.toUpperCase()]||PRICES?.items?.[code];if(!it)return null;
+  return{...it,krw:it.price*(it.cur==='USD'?(PRICES.fx?.USDKRW||0):1)}}
+function holdValue(hold){const s={ISA:0,'연금저축':0,'일반':0,'자사주(잠금)':0,n:hold.length,pn:0};
+  hold.forEach(h=>{const q=priceOf(h.code),fx=q&&q.cur==='USD'?(PRICES.fx?.USDKRW||0):1;const val=q?h.qty*q.krw:h.qty*h.avg*fx;s[h.acct]=(s[h.acct]||0)+val;if(h.acct==='연금저축')s.pn++});
+  return s}
+async function loadPrices(){try{const r=await fetch('prices.json?ts='+Date.now(),{cache:'no-store'});if(r.ok)PRICES=await r.json()}catch(e){}}
+
+// ================= 이번 달: 자동이체 설정표 =================
+function planLines(p,st,m,E){
+  const c=costs(p,m),sPay=loanPay(p,m,st.sBal),gi=st.gBal*p.gRate/12,sur=c.inc-c.liv-c.fix-sPay-gi;
+  const fixed=[['회사 대출 '+(m>=p.sStart?'원리금':'이자'),sPay,'자동이체'],['보증보험대출 이자',gi,'자동이체'],['관리비',p.mgmt,'아파트 자동이체'],
+    ['세금·보험료 적립',(p.prop+p.fee)/12,'파킹통장 하위 계좌 (재산세 7·9월, 보증료)'],['이자지원 세금',supTax(p)/12,'월급에서 원천징수된다고 보고 차감 (추정)'],['생활비통장',c.liv,'카드·간편결제 결제계좌']].filter(x=>x[1]>=1);
+  const R=sur>0?alloc(p,st,m,sur,E):null;
+  return{c,sur,fixed,R,L:R?rowsFor(p,st,R):[]}}
+function sig(L){return L.map(x=>x.k).join('|')}
+function renderPlan(){
+  const p=P(),st=estNow(p),E=schedule(p,.5,NOW),m=Math.max(NOW,mi($('asOf').value)??NOW),X=planLines(p,st,m,E);
+  let h=`<div class="card"><h2>월급날 자동이체 설정 (${ym(m)})</h2>`;
+  if(!p.net){$('out-plan').innerHTML=h+'<div class="note">설정에서 월 실수령과 생활비를 입력하거나 데이터를 가져오세요.</div></div>';return}
+    h+=`<div class="note" style="margin-bottom:6px">예상 월급 ${won(X.c.inc)}에서 아래 금액을 빼고 남는 돈을 나눕니다.</div><table>`+
+    X.fixed.map(x=>`<tr><td>${x[0]}<div class="why">${x[2]}</div></td><td class="n">${won(x[1])}</td></tr>`).join('')+
+    `<tr><td><b>나눌 돈</b></td><td class="n"><b>${won(X.sur)}</b></td></tr></table>`;
+  if(X.sur<=0)h+=`<div class="alert bad" style="margin-top:8px">매달 ${won(-X.sur)}이 부족합니다. 상환 대비 적립금 → 비상금 순서로 자동이체해 메우세요.</div>`;
+  else h+='<div style="margin-top:10px"><b>나눌 돈 자동이체</b></div>'+tbl(X.L,X.sur);
+  // 다음 변경 시점 (성과급 없이 월급만 들어온다고 가정)
+  const s2={...st};let chg=null;const base=sig(X.L);
+  for(let k=m+1;k<=m+60;k++){step(p,s2,k,E,true);const Y=planLines(p,s2,k,E);if(sig(Y.L)!==base||(X.sur>0)!==(Y.sur>0)){chg={k,Y};break}}
+  h+=chg?`<div class="note" style="margin-top:8px">월급만 들어온다면 <b>${ym(chg.k)}</b>부터 설정이 바뀝니다: ${chg.Y.L.map(x=>esc(x.k)+' '+man(x.a)).join(', ')||'부족분 인출'}. 성과급을 기록하면 다시 계산됩니다.</div>`:'<div class="note" style="margin-top:8px">앞으로 5년간 이 설정 그대로입니다(금액만 연 1회 소폭 조정).</div>';
+  $('out-plan').innerHTML=h+'</div>'}
+
+// ================= 이번 달: 목돈 =================
+let lastA=null;
+function runA(){
+  const p=P(),st=estNow(p),E=schedule(p,.5,NOW),amt=v('inAmt');
+  if(amt<=0){$('out-a').innerHTML='<div class="note" style="margin-top:8px">입금액을 넣으세요.</div>';return}
+  const R=alloc(p,st,st.d,amt,E),L=rowsFor(p,st,R);lastA={m:st.d,d:R.d,isa:isaUse(st,R.d),amt,kind:$('kind').selectedOptions[0].text};
+  $('out-a').innerHTML='<div style="margin-top:10px"></div>'+tbl(L,amt)+'<button class="go" id="btnRec">실행했어요 (기록)</button>';
+  $('btnRec').onclick=()=>{const ev=evList();ev.push({...lastA,t:Date.now()});J.set('events',ev);$('out-a').innerHTML='<div class="note" style="margin-top:8px">기록했습니다. 자산과 자동이체 설정에 반영됩니다.</div>';lastA=null;refresh()}}
+
+function renderRule(){
+  const p=P(),st=estNow(p),E=schedule(p,.5,NOW),w1=wStar(p,p.gRate),w2=wStar(p,p.rP),e6=6*ess(p,st,st.d),nd=need(p,st,st.d,E);
+  $('out-rule').innerHTML=`<ol style="margin-top:8px">
+  <li><b>비상금: 필수지출 6개월치 (지금 ${man(e6)}원)</b><div class="why">필수지출 = 생활비·관리비·세금 + 대출 상환액. 월급과 성과급이 같은 업황에 묶여 있어 3개월이 아닌 6개월로 잡았습니다. 원리금 상환 시작 6개월 전부터는 그때 지출 기준으로 올라갑니다.</div></li>
+  <li><b>상환 대비 적립: 지금 기준 ${man(nd)}원</b><div class="why">원리금 상환이 시작되면(${ym(p.sStart)}~, 월 약 ${man(SPAY(p))}원) 월급만으로는 부족합니다. 상환 기간 월 부족분에서 '확실한 돈'만 빼고 남는 금액을 미리 안전자산으로 쌓습니다. 확실한 돈은 연 성과급 50%, 이미 받아 잠겨 있는 자사주 70%(주가 -30% 대비), 확정된 환급입니다. 아직 받지 않은 특별성과급은 0으로 봅니다.</div></li>
+  <li><b>연금저축: 연 600만 원</b><div class="why">세액공제 13.2%는 넣는 순간의 확정 수익입니다. 55세 전 인출 시 16.5% 과세라 1·2번 다음입니다.</div></li>
+  <li><b>남는 돈: 주식 ${pct(w1)} / 보증대출 상환 ${pct(1-w1)}</b> (다 갚은 뒤: 주식 ${pct(w2)} / 예금·채권 ${pct(1-w2)})<div class="why">머튼 공식: 주식 비중 = (기대수익 ${(p.mu*100).toFixed(1)}% − 대안 수익) ÷ (위험회피 γ ${p.gam} × 변동성 ${(p.sig*100).toFixed(0)}%²). 대안 수익은 대출이 있으면 대출 금리 ${(p.gRate*100).toFixed(2)}%, 없으면 예금 금리 ${(p.rP*100).toFixed(1)}%. 집을 대출로 사서 이미 위험이 크므로 기본은 중립(γ=3).</div></li>
+  <li><b>ETF: 전세계·S&P500 54 / 나스닥100 27 / 금 9 / 하락 대기 10</b><div class="why">시가총액 지수가 핵심, 나스닥100은 상위 종목이 겹쳐 일부만, 금은 위기 완충. <b>반도체·자사주 0%</b>: 월급·성과급이 이미 같은 업황에 묶여 있어 자사주도 풀리면 매도.</div></li>
+  <li><b>계좌 순서: 연금저축 → ISA(연 2,000만) → 일반</b><div class="why">ISA 수익 200만 원 비과세·초과 9.9%, 일반계좌 해외 ETF 15.4%·금융소득 2,000만 원 초과 시 종합과세.</div></li></ol>`}
+
+function renderD(){
+  const p=P();if(!p.cal){$('out-d').innerHTML='<div class="note" style="margin-top:8px">설정의 성과급 항목을 입력하면 표시됩니다.</div>';return}
+  let rows='',tot=0,totN=0;
+  for(let Y=p.spY;Y<p.spY+p.spN;Y++){const G=spGross(p,Y),N=G*(1-p.wh-INS),R=spRefund(p,Y);tot+=G;totN+=N+R;
+    rows+=`<tr><td>${Y}-04</td><td class="n">${opOf(p,Y-1)}조</td><td class="n"><b>${man(G)}</b></td><td class="n">${man(N)}</td><td class="n">${man(R)}</td></tr>`}
+  $('out-d').innerHTML=`<div class="note" style="margin:8px 0">세전 = ${man(p.cal)}원 × (전년 영업이익 ÷ ${p.calOp}조) × (전년 연봉 ÷ ${man(p.calSal)}원) × 보정 ${pct(p.adj)}${p.spF!==1?` × 둘째 지급부터 ${pct(p.spF)}`:''}. 첫 3년은 영업이익 ${p.opTh}조 미만이면 0. 받는 주식 = 세전 × (1 − 원천징수 ${(p.wh*100).toFixed(1)}% − 보험료 약 4%), 1/3씩 즉시·1년·2년 뒤 매도 가능. 실제 세율이 원천징수율보다 낮아 다음 해 2월 환급.</div>
+  <div class="scroll"><table><tr><th>지급</th><th class="n">기준 영업이익</th><th class="n">세전</th><th class="n">받는 주식</th><th class="n">환급</th></tr>${rows}
+  <tr><td><b>합계</b></td><td></td><td class="n"><b>${man(tot)}</b></td><td class="n" colspan="2"><b>실수령 ${man(totN)}</b></td></tr></table></div>`}
+
+// ================= 자산 =================
+function renderB(){
+  const p=P(),st=estNow(p),E=schedule(p,.5,NOW),m=st.d,c=costs(p,m),it=loanPay(p,m,st.sBal)+st.gBal*p.gRate/12;
+  const assets=st.house+st.emer+st.res+st.risk+st.pen+(st.self||0),debt=st.sBal+st.gBal,sur=c.inc-c.liv-c.fix-it,e6=6*ess(p,st,m),nd=need(p,st,m,E);
+  const ev=evList().length;
+  $('out-b').innerHTML=`<div class="card"><h2>지금 추정 자산 (${ym(NOW)})</h2>
+  <div class="note" style="margin-bottom:8px">${ym(mi($('asOf').value)??NOW)}에 확인한 잔액 + 그 뒤 자동이체${ev?` + 기록한 성과급 ${ev}건`:''}${PRICES?' + 보유 종목 현재가':''}로 계산했습니다.</div>
+  <div class="kpi"><div><small>순자산</small><span class="big">${eok(assets-debt)}</span></div>
+  <div><small>월 나눌 돈</small><span class="big">${man(sur)}원</span></div>
+  <div><small>비상금 목표</small><span class="big">${e6>0?pct(Math.min(1,st.emer/e6)):'-'}</span><small>${man(e6)}원</small></div>
+  <div><small>상환 대비 적립</small><span class="big">${nd>0?pct(Math.min(1,st.res/nd)):'충분'}</span><small>필요 ${man(nd)}원</small></div></div>
+  <table style="margin-top:8px">${[['집 시세',st.house],['비상금',st.emer],['상환 대비 적립금',st.res],['ETF',st.risk],['연금저축',st.pen],['자사주(잠금)',st.self||0],['회사 대출',-st.sBal],['보증보험대출',-st.gBal]].filter(x=>x[1]).map(x=>`<tr><td>${x[0]}</td><td class="n">${won(x[1])}</td></tr>`).join('')}</table>
+  ${assets>0?`<div class="note" style="margin-top:6px">부동산 ${pct(st.house/assets)} · 부채비율 ${pct(debt/assets)}</div>`:''}</div>`;
+  // 분기 점검 기본값
+  const fill=(id,x)=>{$(id).value=Math.round(x).toLocaleString('ko-KR')};
+  fill('qEmer',st.emer);fill('qRes',st.res);fill('qG',st.gBal);fill('qPen',st.penPaid);fill('qIsa',st.isaPaid);
+  renderH();renderEv()}
+function renderH(){
+  const hold=J.get('hold',[]);
+  if(!hold.length){$('out-h').innerHTML='<div class="note">보유 종목을 추가하면 현재가로 평가합니다.</div>'}
+  else{let tv=0,tc=0;
+    const rows=hold.map((h,i)=>{const q=priceOf(h.code),fx=q&&q.cur==='USD'?(PRICES.fx?.USDKRW||0):1,cost=h.qty*h.avg*fx,val=q?h.qty*q.krw:cost;tv+=val;tc+=cost;const r=cost?val/cost-1:0;
+      return`<tr><td><b>${esc(q?.name||h.code)}</b><div class="why">${esc(h.acct)} · ${esc(h.code)} · ${h.qty}주 · 평단 ${h.avg.toLocaleString('ko-KR')}${q?.cur==='USD'?'$':'원'}${q?` · 현재 ${q.price.toLocaleString('ko-KR')}${q.cur==='USD'?'$':'원'}`:' · <span class="pill warn">가격 없음</span>'}</div></td><td class="n">${won(val)}<div class="${r>=0?'up':'dn'}">${r>=0?'+':''}${(r*100).toFixed(1)}%</div></td><td><button class="x" data-del="${i}" aria-label="삭제">✕</button></td></tr>`}).join('');
+    const r=tc?tv/tc-1:0;
+    $('out-h').innerHTML=`<div class="kpi"><div><small>평가액</small><span class="big">${won(tv)}</span></div><div><small>손익</small><span class="big ${r>=0?'up':'dn'}">${r>=0?'+':''}${man(tv-tc)}원</span><small>${(r*100).toFixed(1)}%</small></div></div><table style="margin-top:8px">${rows}</table>`;
+    document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const h=J.get('hold',[]);h.splice(+b.dataset.del,1);J.set('hold',h);refresh()})}
+  $('pxInfo').textContent=PRICES?`주가 기준: ${PRICES.updated||''} (매 영업일 장 마감 후 자동 갱신)${PRICES.fx?.USDKRW?` · 환율 ${PRICES.fx.USDKRW.toLocaleString('ko-KR')}원`:''}`:'주가 파일을 불러오지 못했습니다. 웹 주소(GitHub Pages)로 열면 자동으로 불러옵니다. 가격이 없으면 매수가로 평가합니다.';
+  const miss=hold.filter(h=>!priceOf(h.code)).map(h=>h.code);
+  if(PRICES&&miss.length)$('pxInfo').textContent+=` · 가격 없는 종목(${miss.join(', ')})은 저장소의 tickers.json에 추가하세요.`}
+function renderEv(){const ev=evList();
+  $('out-ev').innerHTML=ev.length?'<table style="margin-top:8px">'+ev.map((e,i)=>`<tr><td>${ym(e.m)} · ${esc(e.kind||'')}</td><td class="n">${won(e.amt)}</td><td><button class="x" data-ev="${i}" aria-label="삭제">✕</button></td></tr>`).join('')+'</table>':'<div class="note" style="margin-top:8px">아직 없습니다.</div>';
+  document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{const e=evList();e.splice(+b.dataset.ev,1);J.set('events',e);refresh()})}
+function confirmQ(){
+  const p=P(),st=estNow(p),set=(id,x)=>{$(id).value=Math.round(x).toLocaleString('ko-KR');LS.set(id,$(id).value)};
+  const liv=v('qLiv'),extra=Math.max(0,liv-costs(p,NOW).liv);
+  set('emer',v('qEmer'));set('res',v('qRes'));set('gBal',v('qG'));set('penPaid',v('qPen'));set('isaPaid',v('qIsa'));
+  set('risk',st.risk);set('pen',st.pen);set('house',st.house);set('sBal',st.sBal);
+  $('asOf').value=ym(NOW);LS.set('asOf',$('asOf').value);J.set('events',[]);
+  $('out-q').innerHTML=`<div class="note" style="margin-top:8px">확정했습니다. 이제 ${ym(NOW)} 잔액부터 다시 추정합니다.${extra>=1e5?` 생활비통장에 한 달 이체액보다 ${won(extra)} 더 남아 있습니다. '이번 달' 탭에서 '기타'로 분배하세요.`:''}</div>`;
+  refresh()}
+
+// ================= 미래 =================
+function forecast(p,st0,scn){
+  const st={...st0,short:0},E=schedule(p,scn,st0.d),rows=[],log={};let m30=null,gDone=null;
+  for(let m=st0.d+1;m<=END;m++){
+    const sur=step(p,st,m,E,false);if(m===p.sStart)m30=sur;
+    for(const e of(E[m]||[])){const R=alloc(p,st,m,e.a,E);applyD(st,R.d,isaUse(st,R.d));
+      if(e.k!=='opi'){const y=Math.floor(m/12),l=log[y]=log[y]||{a:0,em:0,rs:0,pen:0,rp:0,iv:0,safe:0};l.a+=e.a;for(const k in R.d)l[k]+=R.d[k]}}
+    if(sur>=0){const R=alloc(p,st,m,sur,E);applyD(st,R.d,isaUse(st,R.d))}
+    else{let n=-sur;for(const k of['res','emer','risk']){const t=Math.min(st[k],n);st[k]-=t;n-=t}st.short+=n}
+    if(gDone===null&&st.gBal<=0)gDone=m;
+    if(m%12===11){const lk=lockedValue(p,m),fin=st.emer+st.res+st.risk+st.pen+lk;rows.push({y:Math.floor(m/12),fin,risk:st.risk,debt:st.sBal+st.gBal,nw:fin+st.house-st.sBal-st.gBal})}}
+  return{rows,short:st.short,m30,gDone,log}}
+function renderC(){
+  const p=P(),st=estNow(p);
+  if(!p.net){$('out-c').innerHTML='<div class="card note">설정을 입력하거나 데이터를 가져오세요.</div>';return}
+  const sc=[['연 성과급 없음',0],['연 성과급 50%',.5],['연 성과급 100%',1]],F=sc.map(x=>forecast(p,st,x[1])),B=F[1];
+  const at=(f,y)=>(f.rows.find(r=>r.y===y)||{}).nw;const y1=Math.floor(st.d/12);
+  let h=`<div class="card"><h2>미래 예측 (연 성과급 50% · 특별성과급 추정 반영)</h2><div class="kpi">
+  <div><small>2030 순자산</small><span class="big">${eok(at(B,2030))}</span></div>
+  <div><small>2040 순자산</small><span class="big">${eok(at(B,2040))}</span></div>
+  <div><small>보증대출 상환 완료</small><span class="big">${B.gDone?ym(B.gDone):'—'}</span></div>
+  <div><small>자금 부족</small><span class="big" style="color:${B.short>0?'var(--bad)':'var(--ok)'}">${B.short>0?man(B.short)+'원':'없음'}</span></div></div>`;
+  h+=chart(B.rows)+'<table><tr><th>연말</th><th class="n">순자산</th><th class="n">금융자산</th><th class="n">그중 ETF</th><th class="n">부채</th></tr>'+
+    B.rows.filter(r=>[y1,y1+1,y1+2,2030,2033,2036,2040].includes(r.y)).map(r=>`<tr><td>${r.y}</td><td class="n">${eok(r.nw)}</td><td class="n">${eok(r.fin)}</td><td class="n">${eok(r.risk)}</td><td class="n">${eok(r.debt)}</td></tr>`).join('')+'</table>';
+  h+=`<div class="note" style="margin-top:6px">${B.m30!==null?`원리금 상환 시작(${ym(p.sStart)}) 월 현금흐름 ${man(B.m30)}원은 상환 대비 적립금에서 메웁니다. `:''}금융자산에는 매도 대기 중인 자사주가 포함됩니다. 집값 연 ${(p.h*100).toFixed(1)}%, 주식 연 ${(p.mu*100).toFixed(1)}% 가정.</div></div>`;
+  const yrs=Object.keys(B.log).map(Number).sort((a,b)=>a-b);
+  if(yrs.length){const T=yrs.reduce((a,y)=>{for(const k in B.log[y])a[k]=(a[k]||0)+B.log[y][k];return a},{});
+    h+='<div class="card"><h2>특별성과급 현금화 연도별 배분</h2><div class="scroll"><table><tr><th>연도</th><th class="n">현금화</th><th class="n">대출상환</th><th class="n">비상금·적립</th><th class="n">ETF·연금</th></tr>'+
+    yrs.map(y=>{const l=B.log[y];return`<tr><td>${y}</td><td class="n">${man(l.a)}</td><td class="n">${man(l.rp)}</td><td class="n">${man(l.em+l.rs+l.safe)}</td><td class="n">${man(l.iv+l.pen)}</td></tr>`}).join('')+
+    `<tr><td><b>합계</b></td><td class="n"><b>${man(T.a)}</b></td><td class="n">${pct(T.rp/T.a)}</td><td class="n">${pct((T.em+T.rs+T.safe)/T.a)}</td><td class="n">${pct((T.iv+T.pen)/T.a)}</td></tr></table></div></div>`}
+  h+='<div class="card"><h2>연 성과급 시나리오</h2><table><tr><th></th><th class="n">2030</th><th class="n">2040</th><th class="n">부족</th></tr>'+sc.map((s,i)=>`<tr><td>${s[0]}</td><td class="n">${eok(at(F[i],2030))}</td><td class="n">${eok(at(F[i],2040))}</td><td class="n">${F[i].short>0?'<span class="pill bad">'+man(F[i].short)+'</span>':'<span class="pill ok">없음</span>'}</td></tr>`).join('')+'</table></div>';
+  $('out-c').innerHTML=h}
+function chart(rows){
+  const W=640,H=200,pl=44,pb=22,pt=8,r=rows.filter(x=>x.y<=2040);if(r.length<2)return'';
+  const vals=r.flatMap(x=>[x.nw,x.fin]),mn=Math.min(0,...vals),mx=Math.max(...vals)*1.05||1;
+  const X=i=>pl+i*(W-pl-8)/(r.length-1),Y=y=>pt+(H-pt-pb)*(1-(y-mn)/(mx-mn));
+  const line=(k,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.2" points="${r.map((x,i)=>X(i)+','+Y(x[k])).join(' ')}"/>`;
+  let g='';for(let t=0;t<=4;t++){const y=mn+(mx-mn)*t/4;g+=`<line x1="${pl}" x2="${W}" y1="${Y(y)}" y2="${Y(y)}" stroke="#e4e8ee"/><text x="${pl-4}" y="${Y(y)+4}" font-size="10" text-anchor="end" fill="#6a7686">${(y/1e8).toFixed(0)}억</text>`}
+  r.forEach((x,i)=>{if(i%2===0)g+=`<text x="${X(i)}" y="${H-6}" font-size="10" text-anchor="middle" fill="#6a7686">${x.y}</text>`});
+  return`<svg viewBox="0 0 ${W} ${H}">${g}${line('nw','#2455d6')}${line('fin','#17803d')}<text x="${pl+6}" y="${pt+14}" font-size="11" fill="#2455d6">● 순자산</text><text x="${pl+66}" y="${pt+14}" font-size="11" fill="#17803d">● 금융자산</text></svg>`}
+
+// ================= 데이터 내보내기/가져오기 =================
+function exportData(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(K))o[k.slice(K.length)]=localStorage.getItem(k)}}catch(e){}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download='money-plan-data.json';a.click()}
+$('fImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());for(const k in o)LS.set(k,o[k]);location.reload()}catch(err){$('fImp').insertAdjacentHTML('afterend','<div class="note">파일을 읽지 못했습니다.</div>')}};
+$('btnExp').onclick=exportData;
+$('btnA').onclick=runA;$('btnQ').onclick=confirmQ;
+$('btnH').onclick=()=>{const code=$('hCode').value.trim().toUpperCase(),qty=num($('hQty').value),avg=num($('hAvg').value);
+  if(!code||!qty)return;const h=J.get('hold',[]);h.push({acct:$('hAcct').value,code,qty,avg});J.set('hold',h);$('hCode').value=$('hQty').value=$('hAvg').value='';refresh()};
+
+let TAB='a';
+function refresh(){$('banner').classList.toggle('hide',v('net')>0);
+  if(TAB==='a'){renderPlan();renderRule();renderD()}if(TAB==='b')renderB();if(TAB==='c')renderC()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['a','b','c'].forEach(k=>$('t-'+k).classList.toggle('hide',k!==TAB));refresh()});
+refresh();loadPrices().then(refresh);
+}
+</script>
+</body>
+</html>
