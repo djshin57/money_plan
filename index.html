@@ -48,8 +48,16 @@ svg{width:100%;height:auto}
 </head>
 <body>
 <div class="wrap">
-<div style="display:flex;align-items:center;gap:8px"><h1 style="flex:1">자산분배 플래너</h1><button class="sub" id="btnSync" style="margin:0">새로고침</button></div>
+<div style="display:flex;align-items:center;gap:8px"><h1 style="flex:1">자산분배 플래너</h1><button class="sub" id="btnAI" style="margin:0">AI 컨설팅</button><button class="sub" id="btnSync" style="margin:0">새로고침</button></div>
 <div class="note" id="syncInfo" style="margin:-4px 0 10px"></div>
+<div id="aiCard" class="banner hide"><b>AI 컨설팅</b> <button class="sub" id="btnAIx" style="margin:0 0 0 6px;padding:2px 8px">닫기</button>
+<ol style="margin:6px 0 4px">
+<li id="aiMsg">내 자산 계산 결과와 컨설팅 요청문을 복사했습니다.</li>
+<li>새 탭의 claude.ai에서 모델을 <b>Opus</b>로 고르고 <b>웹 검색</b>을 켭니다.</li>
+<li>입력창에 붙여넣고 보냅니다. 새 탭이 안 열렸으면 <a href="https://claude.ai/new" target="_blank" rel="noopener">claude.ai</a>를 직접 여세요.</li>
+</ol>
+<div class="note">보고서가 바꾸라고 제안한 설정값은 이 앱 설정에서 직접 바꾸면 됩니다.</div>
+<textarea id="aiText" class="hide" readonly style="width:100%;height:160px;margin-top:6px;font-size:12px"></textarea></div>
 <div id="pwCard" class="banner hide"><b>설정 파일 비밀번호</b><div class="note">저장소의 암호화된 설정 파일을 열려면 이 기기에서 한 번만 입력하세요.</div>
 <div style="display:flex;gap:8px;margin-top:6px"><input type="password" id="pw" autocomplete="current-password" style="flex:1"><button class="go" id="btnPw" style="margin:0">열기</button></div><div class="note" id="pwMsg"></div></div>
 <div id="banner" class="banner hide">설정이 비어 있습니다. 저장소에 암호화 설정 파일(data.enc.json)을 올리거나, 설정에서 직접 입력하세요.</div>
@@ -478,6 +486,55 @@ function renderSyncInfo(){$('syncInfo').textContent=[SYNC,PRICES?.updated?'주�
 async function syncAll(){$('btnSync').disabled=true;$('btnSync').textContent='불러오는 중';await Promise.all([syncRemote(),loadPrices()]);
   $('btnSync').disabled=false;$('btnSync').textContent='새로고침';renderSyncInfo();refresh()}
 $('btnSync').onclick=syncAll;
+const AI_PROMPT=`당신은 한국 개인 재무 상담가입니다. 아래는 제 자산분배 플래너 앱이 계산한 결과입니다. 숫자는 앱 결과를 기준으로 쓰고, 웹 검색으로 오늘 기준 최신 정보를 확인해 구체적인 자산 컨설팅 보고서를 써 주세요. 각 수치는 날짜와 출처 링크를 남겨 주세요.
+
+[조사할 것]
+- 시장: 코스피, S&P500, 나스닥100, 필라델피아 반도체지수, 금의 현재 수준과 전고점 대비 하락률, 원/달러 환율, 한국·미국 기준금리와 다음 결정 일정
+- 예금·적금·파킹: 1금융권·저축은행 1년 정기예금 최고 금리, 적금 최고 금리(우대조건 여부 구분), 파킹통장·CMA·MMF 수익률, 단기채 ETF 수익률
+- 대출: 보증보험·주택담보대출 금리 동향(제 보증대출 금리와 비교)
+- 회사: 삼성전자 DS 분기 영업이익 실적·컨센서스, 특별성과급(OPI2) 최신 기사, 시스템LSI 손익 전망, 삼성전자 주가
+- 제도: 연금저축·ISA 한도와 세액공제, 이자소득세 변경 여부
+
+[판단 기준 — 앱의 배분 원칙과 같은 틀]
+1. 비상금(필수지출 6개월) 부족하면 최우선
+2. 원리금 상환 시작 전 '상환 대비 적립' 진행률, 늦으면 성과급을 이쪽으로
+3. 세후 예금금리 = 금리×(1−0.154). 보증대출 금리보다 낮으면 비상금·상환대비를 넘는 안전자산은 대출 상환이 우위인지 숫자로 비교
+4. 위험자산 비중 w* = (기대수익−기준금리)/(γσ²). 보증대출이 남아 있으면 기준금리=대출금리. 시장 상황상 가정을 바꿀 근거가 있으면 제시
+5. ETF 목표: 전세계·S&P500 54 / 나스닥100 27 / 금 9 / 하락 대기(MMF) 10, 반도체·자사주 0. 5%p 넘게 벗어나면 새 자금으로 맞출 매수 금액 제시(매도는 최후 수단)
+6. 하락 대기자금: 전고점 대비 −10/−20/−30/−40%에서 각 1/4씩 집행 — 지금 단계와 금액
+7. 특별성과급: 설정의 DS 영업이익 가정이 최신 전망과 다르면 바꿀 값과 영향
+8. 자사주·삼성전자는 인적자본과 같은 위험이므로 매도 가능분은 매도 원칙, 예외면 근거
+
+[보고서 형식] 한국어, 표 위주, 결론부터
+1. 한 줄 결론
+2. 이번 달 할 일: 계좌·상품 유형·금액(원)·이유 표
+3. 지금 자산 상황: 순자산, 금융자산, 비상금 개월 수, 상환대비 진행률, 위험자산 비중, 보유 ETF 평가액·손익
+4. 시장·금리 요약: 지수와 전고점 대비, 금리표(예금/적금/파킹/대출), 출처
+5. 앱 설정 바꿀 것: 항목·현재값·제안값·근거
+6. 위험과 확인할 것
+종목명은 같은 지수를 추종하는 저비용 ETF 예시로만 쓰고, 투자 권유가 아닌 참고용임을 한 줄 밝혀 주세요.`;
+function consultText(){
+  const prev=TAB,shown={},opened=[];
+  document.querySelectorAll('details').forEach(d=>{if(!d.open){d.open=true;opened.push(d)}});
+  const parts=[];
+  for(const [k,name] of [['a','이번 달'],['b','자산'],['c','미래']]){
+    TAB=k;['a','b','c'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==k));refresh();
+    parts.push(`### ${name}\n`+$('t-'+k).innerText.replace(/\n{3,}/g,'\n\n').trim())}
+  TAB=prev;['a','b','c'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==prev));
+  opened.forEach(d=>d.open=false);refresh();
+  const raw=localData();delete raw._pw;delete raw._remoteT;
+  return `${AI_PROMPT}\n\n오늘: ${new Date().toLocaleDateString('ko-KR')}\n주가 기준: ${PRICES?.updated||'없음'} (종목별 가격일이 오늘과 다르거나 실패 목록에 있으면 오래된 가격이니 웹에서 현재가를 확인할 것)
+종목별 가격일: ${Object.entries(PRICES?.items||{}).map(([c,x])=>`${c} ${x.name||''} ${x.price} ${x.cur||''} (${x.date||'날짜 없음'})`).join('; ')||'없음'}
+갱신 실패 종목: ${(PRICES?.failed||[]).join(', ')||'없음'}\n\n## 앱 계산 결과\n${parts.join('\n\n')}\n\n## 원본 설정값\n${JSON.stringify(raw)}`}
+$('btnAI').onclick=()=>{
+  const txt=consultText(),box=$('aiText');
+  $('aiCard').classList.remove('hide');box.value=txt;
+  window.open('https://claude.ai/new','_blank','noopener');
+  const fail=()=>{box.classList.remove('hide');box.focus();box.select();
+    $('aiMsg').innerHTML='자동 복사가 안 됐습니다. 아래 글을 <b>전체 선택 후 복사</b>하세요.'};
+  try{navigator.clipboard.writeText(txt).then(()=>{box.classList.add('hide');$('aiMsg').textContent=`내 자산 계산 결과와 컨설팅 요청문을 복사했습니다 (${txt.length.toLocaleString()}자).`},fail)}catch(e){fail()}};
+$('btnAIx').onclick=()=>$('aiCard').classList.add('hide');
+
 $('btnPw').onclick=()=>{LS.set('_pw',$('pw').value);LS.set('_remoteT','');$('pwMsg').textContent='';$('pw').value='';syncAll()};
 $('btnForget').onclick=()=>{try{localStorage.removeItem(K+'_pw')}catch(e){}showSync('비밀번호를 지웠습니다')};
 $('btnEnc').onclick=async()=>{const pw=$('pwNew').value;if(pw.length<8){alertNote('btnEnc','비밀번호는 8자 이상으로 하세요.');return}

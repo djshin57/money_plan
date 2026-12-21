@@ -30,3 +30,18 @@
 3. Settings → Pages → Build and deployment → Source: **Deploy from a branch**, Branch: `main` / `/ (root)` → Save.
 4. Actions 탭에서 워크플로를 허용하고 **Update prices**를 한 번 수동 실행합니다.
 5. `https://<사용자명>.github.io/money_plan/` 을 열고 비밀번호를 한 번 입력합니다.
+
+## AI 자산 컨설팅
+
+**앱에서 (추천)**: 위쪽 **AI 컨설팅** 버튼을 누르면 내 자산 계산 결과와 컨설팅 요청문이 복사되고 claude.ai가 열립니다. 모델을 Opus로 고르고 웹 검색을 켠 뒤 붙여넣으면 됩니다. Claude 구독 안에서 돌아가므로 추가 비용이 없습니다.
+
+**Claude Code에서 (`/consult`)**: 설정 변경까지 자동으로 반영하고 싶을 때 씁니다.
+
+Claude Code에서 이 저장소를 열고 `/consult` 를 입력하면, Opus 모델이 다음을 합니다.
+
+1. 암호화 설정을 풀어 앱 계산 결과(이번 달 분배·자산·미래 예측)를 뽑습니다 (`scripts/snapshot.js`).
+2. 오늘의 주식시장(전고점 대비 하락률), 예금·적금·파킹 금리, 대출 금리, DS 영업이익·특별성과급 뉴스를 검색합니다.
+3. 앱의 배분 원칙으로 "이번 달 어디에 얼마"를 구체적으로 제안하고, 낡은 설정값이 있으면 바꿀 값을 제안합니다.
+4. 승인하면 설정을 다시 암호화해 `data.enc.json` 에 반영합니다.
+
+비밀번호는 환경변수 `MONEY_PLAN_PASS` 로 주거나 실행 중에 입력합니다. 복호화한 데이터와 보고서는 `private/`(커밋 안 됨)에만 남습니다.
