@@ -358,15 +358,19 @@ function estimate(p,H){
   const rest=(x,L)=>L.some(h=>h.b===undefined)?0:Math.max(0,x);
   // 적립금으로 산 종목: 적립금 잔액에 이미 들어 있으므로 등록 뒤의 평가 차이만 더한다
   const RS=hold.filter(h=>h.src==='res'),rv=RS.reduce((a,h)=>a+valueOf(h).val,0);
-  RS.forEach(h=>{st.res+=valueOf(h).val-(h.b||0)*Math.pow(gm(p.rP),Math.max(0,st.d-(h.bm??st.d)))});st.res=Math.max(st.res,rv);
-  st.free={res:st.res-rv,risk:rest(st.risk,R1),pen:rest(st.pen,R2)}; // 아직 종목으로 등록하지 않은 돈
+  RS.forEach(h=>{st.res+=valueOf(h).val-(h.b||0)*Math.pow(gm(p.rP),Math.max(0,st.d-(h.bm??st.d)))});
+  st.free={res:Math.max(0,st.res-rv),risk:rest(st.risk,R1),pen:rest(st.pen,R2)}; // 아직 종목으로 등록하지 않은 돈
   st.risk=st.free.risk+hv.ISA+hv['일반'];st.pen=st.free.pen+hv['연금저축'];
   st.self=self;st.unk=hv.unk;
   return{st,plan,E}}
 // 등록 금액(b)이 없는 예전 종목: 지금은 '종목 평가액=전체 잔액'으로 두고, 이후 납입분부터 따로 더해지게 한다
-function migrateHold(){const h=J.get('hold',[]);if(!h.some(x=>x.b===undefined))return;const bm=Math.max(asOfM(),NOW);
-  const free=estimate(P(),h.map(x=>({...x,b:x.b??0}))).st.free,used={};
-  h.forEach(x=>{if(x.b!==undefined)return;const k=x.acct==='연금저축'?'pen':x.acct==='자사주(잠금)'?null:'risk';x.b=k&&!used[k]?free[k]:0;if(k)used[k]=1;x.bm=bm});J.set('hold',h)}
+let PXDONE=false; // 주가를 한 번 받아 본 뒤에 나눈다
+function migrateHold(){if(!PXDONE)return;const h=J.get('hold',[]);if(!h.some(x=>x.b===undefined))return;const bm=Math.max(asOfM(),NOW);
+  const free=estimate(P(),h.map(x=>({...x,b:x.b??0}))).st.free,kind=x=>x.acct==='연금저축'?'pen':x.acct==='자사주(잠금)'?null:'risk';
+  // 잔액을 평가액 비율로 나눠 둔다 (하나를 지웠을 때 그 종목 몫만 돌아오도록)
+  const old=h.filter(x=>x.b===undefined),tot={},cnt={};old.forEach(x=>{const k=kind(x);tot[k]=(tot[k]||0)+valueOf(x).val;cnt[k]=(cnt[k]||0)+1});
+  const share=old.map(x=>{const k=kind(x);return k?free[k]*(tot[k]>0?valueOf(x).val/tot[k]:1/cnt[k]):0});
+  old.forEach((x,i)=>{x.b=share[i];x.bm=bm});J.set('hold',h)}
 function estNow(p){return estimate(p).st}
 
 // ================= 주가 =================
@@ -384,7 +388,7 @@ function holdValue(hold){const s={ISA:0,'연금저축':0,'일반':0,'자사주(�
 async function loadPrices(){const old=PRICES||J.get('px',null);let px=null;
   try{const r=await fetch('prices.json?ts='+Date.now(),{cache:'no-store'});if(r.ok)px=await r.json()}catch(e){}
   if(px){if(!px.fx?.USDKRW&&old?.fx?.USDKRW){px.fx={...px.fx,USDKRW:old.fx.USDKRW};px.fxOld=true}J.set('px',px)}
-  PRICES=px||(old&&{...old,stale:true})}
+  PRICES=px||(old&&{...old,stale:true});PXDONE=true}
 
 // ================= 이번 달: 자동이체 설정표 =================
 function planLines(p,st,m,E,X){
@@ -499,7 +503,9 @@ function confirmQ(){
   const f=x=>Math.round(x).toLocaleString('ko-KR'),extra=Math.max(0,v('qLiv')-costs(p,NOW,0).liv);
   const hv=holdValue(J.get('hold',[]));
   // 연금 잔액을 직접 고치지 않고 납입액만 고쳤으면, 그 차이만큼 잔액도 맞춘다. 등록한 종목 평가액보다 작아질 수는 없다
-  const pen=Math.max(hv['연금저축'],qEdit.has('qPenBal')?v0('qPenBal'):st.pen+v0('qPen')-st.penPaid),risk=Math.max(hv.ISA+hv['일반'],qEdit.has('qRisk')?v0('qRisk'):st.risk);
+  // 늘어난 납입액은, 이미 등록한 종목이 그 돈으로 산 것일 수 있으므로 종목 쪽에서 설명되지 않는 만큼만 더한다
+  const dp=v0('qPen')-st.penPaid,regB=J.get('hold',[]).filter(h=>h.acct==='연금저축').reduce((a,h)=>a+(h.b||0),0);
+  const pen=Math.max(hv['연금저축'],qEdit.has('qPenBal')?v0('qPenBal'):st.pen+(dp>0?Math.max(0,dp-Math.max(0,hv['연금저축']-regB)):dp)),risk=Math.max(hv.ISA+hv['일반'],qEdit.has('qRisk')?v0('qRisk'):st.risk);
   const o={emer:f(v0('qEmer')),res:f(v0('qRes')),gBal:f(v0('qG')),short:f(v0('qShort')),penPaid:f(v0('qPen')),isaPaid:f(v0('qIsa')),risk:f(risk),pen:f(pen),house:f(st.house),sBal:f(st.sBal),asOf:ym(NOW),
     ...putList('_events',evList().filter(late),'f'),_hold:JSON.stringify(J.get('hold',[]).map(h=>({...h,b:valueOf(h).val,bm:NOW})))};
   if(!LS.setAll(o)){note('저장하지 못했습니다. 이전 값 그대로입니다.',true);return}
@@ -566,9 +572,11 @@ $('fImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const bad=t=
   if(!confirm('이 기기의 설정과 기록을 가져온 파일 내용으로 바꿀까요?'))return;
   // 섞이지 않게 전체를 바꾸고, 저장소 파일이 바로 덮지 않도록 기준을 남긴다
   const cur=localData(),base=J.get('base',null),g={...goneOf(o),...goneOf(cur)},all={};for(const k in cur)all[k]=null;
-  // 복원한 기록은 새 기록으로 취급하고 원래 있던 것은 삭제로 남긴다 (예전 삭제 표시 때문에 다시 지워지는 것 방지)
-  LISTS.forEach((k,i)=>{for(const src of[cur,base&&typeof base==='object'?base:{}])for(const id of keyed(parse(src,k)).keys())g[k+id]='x';
-    if(k in o)o[k]=JSON.stringify(parse(o,k).map((x,j)=>({...x,t:Date.now()+i*1e5+j})))});
+  // 백업에 없는 기록은 삭제로 남긴다. 지웠던 기록을 복원한 것은 새 기록으로 바꿔 다시 지워지지 않게 하고, 나머지는 같은 기록으로 유지한다
+  const seen=[cur,base&&typeof base==='object'?base:{}];seen.forEach(x=>Object.assign(g,goneOf(x)));
+  LISTS.forEach(k=>{if(k in o)o[k]=reviveIds(k,o,g);const keep=keyed(parse(o,k));
+    for(const src of seen)for(const id of keyed(parse(src,k)).keys())if(!keep.has(id))g[k+id]='x';
+    for(const id of keep.keys())delete g[k+id]});
   o._gone=JSON.stringify(g);
   if(!base)all._base='"imported"'; // 저장소를 아직 못 받은 기기: 처음 받는 파일을 비교 기준으로만 쓴다
   if(LS.setAll({...all,...o}))location.reload();else bad('저장하지 못했습니다. 기존 데이터는 그대로입니다.')};
@@ -606,6 +614,7 @@ const DEF=Object.fromEntries(FIELDS.map(e=>[e.id,defOf(e)])),eff=(o,k)=>nz(o[k]?
 // 지운 기록을 남긴다: x=사용자가 삭제, f=분기 점검으로 잔액에 합쳐짐.
 // 파일에 없다는 이유만으로 지우면, 옛 화면에서 만든 파일이 다른 기기의 기록을 없앤다
 const goneOf=o=>{try{return JSON.parse(o._gone||'{}')||{}}catch(e){return{}}};
+function reviveIds(k,o,g){let n=0;const ids=[...keyed(parse(o,k)).keys()];return JSON.stringify(parse(o,k).map((x,i)=>g[k+ids[i]]==='x'?{...x,t:Date.now()+Math.random()+n++}:x))}
 function putList(k,L,why){const o=localData(),g=goneOf(o),now=keyed(L);for(const id of keyed(parse(o,k)).keys())if(!now.has(id))g[k+id]=why;return{[k]:JSON.stringify(L),_gone:JSON.stringify(g)}}
 const core=x=>{const{b,bm,...r}=x;return JSON.stringify(Object.entries(r).sort())}; // b·bm은 잔액 묶음에 딸린 값이라 따로 비교
 function merge(B0,loc,rem){ // B0=null이면 기준을 모름: 이 기기에 저장된 값은 모두 직접 정한 것으로 본다
@@ -650,7 +659,7 @@ async function syncRemote(){
     try{o=cleanData(await decryptFile(f,pw))}catch(e){$('pwCard').classList.remove('hide');$('pwMsg').textContent='비밀번호가 맞지 않습니다.';showSync('비밀번호 확인 필요');return}}
   REMOTE=o;$('pwCard').classList.add('hide');
   if(plain)$('btnOld').classList.add('hide');
-  const imported=B==='imported',has0=!!B&&!imported&&!!J.get('base',null);if(imported)B=o;
+  const imported=B==='imported',has0=!!B&&!imported&&!!J.get('base',null);if(imported){B=o;const L=localData(),up={};LISTS.forEach(k=>{if(k in L)up[k]=reviveIds(k,L,goneOf(o))});if(!LS.setAll(up))return false}
   const same=B?JSON.stringify(B)===JSON.stringify(o):!!t0&&t0===f.updated;
   if(!has0||!same||(plain&&pw)){
     const up=has0&&same?{}:merge(same?o:B,localData(),o); // 기준이 처음 생길 때도, 기준에 있는데 이 기기에 없는 기록은 삭제한 것으로 남긴다
