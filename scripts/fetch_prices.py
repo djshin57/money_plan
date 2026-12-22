@@ -33,9 +33,10 @@ def yahoo(sym):
     d = get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=5d&interval=1d")
     meta = d["chart"]["result"][0]["meta"]
     ts = meta.get("regularMarketTime")
+    tz = timezone(timedelta(seconds=meta.get("gmtoffset") or 0))  # 거래일은 거래소 현지 날짜
     return {"name": meta.get("longName") or meta.get("shortName") or sym, "price": float(meta["regularMarketPrice"]),
             "cur": meta.get("currency", "USD"),
-            "date": datetime.fromtimestamp(ts, KST).strftime("%Y-%m-%d") if ts else ""}
+            "date": datetime.fromtimestamp(ts, tz).strftime("%Y-%m-%d") if ts else ""}
 
 
 def main():
@@ -44,7 +45,9 @@ def main():
         old = json.load(open("prices.json", encoding="utf-8"))
     except Exception:
         old = {"items": {}, "fx": {}}
-    items, failed = dict(old.get("items", {})), []
+    # 지금 설정에 있는 종목만 이전 가격을 남긴다 (갱신에 실패했을 때 사용)
+    want = list(cfg.get("krx", [])) + [s.upper() for s in cfg.get("us", [])]
+    items, failed = {k: v for k, v in old.get("items", {}).items() if k in want}, []
 
     for code in cfg.get("krx", []):
         got = None
@@ -66,19 +69,21 @@ def main():
             items[sym.upper()] = yahoo(sym)
         except Exception as e:
             print(f"{sym}: {e}", file=sys.stderr)
-            failed.append(sym)
+            failed.append(sym.upper())
         time.sleep(0.3)
 
+    stock_failed = len(failed)
     fx = dict(old.get("fx", {}))
     try:
         fx["USDKRW"] = round(yahoo("KRW=X")["price"], 2)
     except Exception as e:
         print(f"FX: {e}", file=sys.stderr)
+        failed.append("USDKRW")  # 이전 환율을 그대로 쓰는 상태
 
     out = {"updated": datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"), "fx": fx, "items": items, "failed": failed}
     json.dump(out, open("prices.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"ok {len(items)} items, failed: {failed}")
-    if failed and len(failed) == len(cfg.get("krx", [])) + len(cfg.get("us", [])):
+    if stock_failed and stock_failed == len(want):
         sys.exit(1)
 
 

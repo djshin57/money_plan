@@ -59,9 +59,10 @@ svg{width:100%;height:auto}
 <div style="display:flex;gap:8px;margin:6px 0"><button class="sub" id="btnAIc" style="margin:0">다시 복사</button><a class="sub" href="https://claude.ai/new" target="_blank" rel="noopener" style="padding:6px 12px;border-radius:8px;text-decoration:none;border:1px solid #ccc">claude.ai 열기</a></div>
 <div class="note">보고서가 바꾸라고 제안한 설정값은 이 앱 설정에서 직접 바꾸면 됩니다.</div>
 <textarea id="aiText" class="hide" readonly style="width:100%;height:160px;margin-top:6px;font-size:12px"></textarea></div>
-<div id="pwCard" class="banner hide"><b>설정 파일 비밀번호</b><div class="note">저장소의 암호화된 설정 파일을 열려면 이 기기에서 한 번만 입력하세요.</div>
+<div id="storeErr" class="banner hide"><b>이 기기에 저장하지 못했습니다.</b><div class="note">브라우저 저장 공간이 가득 찼거나 저장이 막혀 있습니다. 방금 바꾼 내용은 저장되지 않았습니다.</div></div>
+<div id="pwCard" class="banner hide"><b>예전 설정 파일 비밀번호</b><div class="note">아직 예전 암호화 파일만 있습니다. 한 번 열고 설정에서 새 설정 파일(data.json)을 만들어 올리면 비밀번호가 필요 없어집니다.</div>
 <div style="display:flex;gap:8px;margin-top:6px"><input type="password" id="pw" autocomplete="current-password" style="flex:1"><button class="go" id="btnPw" style="margin:0">열기</button></div><div class="note" id="pwMsg"></div></div>
-<div id="banner" class="banner hide">설정이 비어 있습니다. 저장소에 암호화 설정 파일(data.enc.json)을 올리거나, 설정에서 직접 입력하세요.</div>
+<div id="banner" class="banner hide">설정이 비어 있습니다. 저장소에 설정 파일(data.json)을 올리거나, 설정에서 직접 입력하세요.</div>
 <div class="tabs">
 <button class="on" data-t="a">이번 달</button>
 <button data-t="b">자산</button>
@@ -84,6 +85,7 @@ svg{width:100%;height:auto}
 
 <!-- 자산 -->
 <div id="t-b" class="hide">
+<div id="evWarn"></div>
 <div id="out-b"></div>
 <div class="card"><h2>보유 종목</h2><div id="out-h"></div>
 <div class="grid" style="margin-top:8px">
@@ -92,6 +94,7 @@ svg{width:100%;height:auto}
 <label>수량<input id="hQty" inputmode="decimal"></label>
 <label>평균 매수가 <span class="note">원 또는 달러</span><input id="hAvg" inputmode="decimal"></label>
 </div>
+<label style="margin-top:8px">어느 돈으로 샀나요 <span class="note">ISA·일반 계좌만</span><select id="hSrc"><option value="">ETF 투자금</option><option value="res">상환 대비 적립금·안전자산 (단기채 등)</option></select></label>
 <button class="sub" id="btnH">종목 추가</button>
 <div class="note" style="margin-top:6px" id="pxInfo"></div></div>
 <div class="card"><h2>분기 점검 (3개월에 한 번)</h2>
@@ -101,6 +104,9 @@ svg{width:100%;height:auto}
 <label>상환 대비 적립금<input data-n id="qRes"></label>
 <label>생활비통장 잔액<input data-n id="qLiv" value="0"></label>
 <label>보증보험대출 잔액<input data-n id="qG"></label>
+<label>부족해서 빌린 돈 <span class="note">없으면 0</span><input data-n id="qShort"></label>
+<label>ETF 투자자산<input data-n id="qRisk"></label>
+<label>연금저축 잔액<input data-n id="qPenBal"></label>
 <label>올해 연금저축 납입액<input data-n id="qPen"></label>
 <label>올해 ISA 납입액<input data-n id="qIsa"></label>
 </div>
@@ -114,12 +120,14 @@ svg{width:100%;height:auto}
 <!-- 설정 -->
 <div class="card"><details id="dSet"><summary>설정</summary>
 <h2 style="margin-top:10px">데이터</h2>
-<div class="note">앱을 열 때, 다시 볼 때, 새로고침을 누를 때 저장소의 <b>data.enc.json</b>(비밀번호로 암호화)을 불러옵니다. 파일이 바뀐 경우에만 적용되므로 이 기기에서 기록한 내용은 그대로 남습니다.</div>
-<h2 style="margin-top:10px;font-size:14px">설정 파일 다시 만들기</h2>
-<div class="note">설정·잔액을 바꾼 뒤 다른 기기에도 반영하려면: 비밀번호를 넣고 파일을 만든 다음, GitHub 저장소에 <b>data.enc.json</b> 이름으로 업로드(덮어쓰기)하세요. 비밀번호를 바꾸려면 새 비밀번호로 만들면 됩니다.</div>
-<div style="display:flex;gap:8px;margin-top:6px"><input type="password" id="pwNew" autocomplete="new-password" placeholder="비밀번호" style="flex:1"><button class="sub" id="btnEnc" style="margin:0">암호화 파일 만들기</button></div>
-<button class="sub" id="btnForget">이 기기에서 비밀번호 지우기</button>
-<details><summary>파일로 내보내기·가져오기 (암호화 안 함)</summary>
+<div class="note">앱을 열 때, 다시 볼 때, 새로고침을 누를 때 저장소의 <b>data.json</b>을 불러옵니다. 비밀번호 없이 열리며, 누구나 볼 수 있습니다. 이 기기에서 바꾸거나 기록한 내용은 지우지 않고 합칩니다.</div>
+<h2 style="margin-top:10px;font-size:14px">다른 기기에도 반영하기</h2>
+<div class="note">설정·잔액·기록을 바꾼 뒤 아래 버튼으로 파일을 만들고, GitHub 저장소에 <b>data.json</b> 이름으로 업로드(덮어쓰기)하세요.</div>
+<div id="syncDiff" class="note"></div>
+<button class="sub" id="btnEnc">설정 파일 만들기</button>
+<button class="sub hide" id="btnOld">예전 암호화 파일 열기</button>
+<button class="sub" id="btnReset">이 기기 변경 버리고 저장소 파일로 맞추기</button>
+<details><summary>파일로 내보내기·가져오기</summary>
 <button class="sub" id="btnExp">데이터 내보내기 (파일)</button>
 <label style="margin-top:10px">데이터 가져오기 (파일 선택)<input type="file" id="fImp" accept=".json,application/json"></label></details>
 
@@ -187,6 +195,7 @@ svg{width:100%;height:auto}
 <label>집 시세<input data-n id="house" value="0"></label>
 <label>회사 대출 잔액<input data-n id="sBal" value="0"></label>
 <label>보증보험대출 잔액<input data-n id="gBal" value="0"></label>
+<label>부족해서 빌린 돈<input data-n id="short" value="0"></label>
 </div>
 </details>
 <div class="note" style="margin-top:8px">참고용 계산기입니다. 세법·회사 제도·주가는 직접 확인하세요.</div></div>
@@ -198,23 +207,34 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
 const man=n=>(n<0?'-':'')+Math.round(Math.abs(n)/1e4).toLocaleString('ko-KR')+'만';
-const eok=n=>(n/1e8).toFixed(2)+'억';
+const eok=n=>Number.isFinite(n)?(n/1e8).toFixed(2)+'억':'-';
 const pct=x=>isFinite(x)?Math.round(x*100)+'%':'-';
 const num=s=>{const x=parseFloat(String(s).replace(/,/g,''));return isNaN(x)?0:x};
 const v=id=>num($(id).value), pc=id=>v(id)/100;
 const mi=s=>{if(!s)return null;const[a,b]=s.split('-').map(Number);return a*12+b-1};
 const ym=m=>Math.floor(m/12)+'-'+String(m%12+1).padStart(2,'0');
-const NOW=(()=>{const d=new Date();return d.getFullYear()*12+d.getMonth()})();
-const END=2046*12+11, INS=0.04, HAIR=0.5, K='ap5_';
-const LS={get(k,d){try{const x=localStorage.getItem(K+k);return x===null?d:x}catch(e){return d}},set(k,x){try{localStorage.setItem(K+k,x)}catch(e){}}};
-const J={get(k,d){try{return JSON.parse(LS.get('_'+k,'null'))??d}catch(e){return d}},set(k,x){LS.set('_'+k,JSON.stringify(x))}};
+const thisMonth=()=>{const d=new Date();return d.getFullYear()*12+d.getMonth()};
+let NOW=thisMonth();
+const END=2046*12+11, INS=0.04, HAIR=0.5, TAX=0.154, K='ap5_';
+const LS={get(k,d){try{const x=localStorage.getItem(K+k);return x===null?d:x}catch(e){return d}},set(k,x){return LS.setAll({[k]:x})},
+  // 전부 저장되거나, 실패하면 전부 원래대로 (x가 null이면 삭제)
+  setAll(o){const old={};try{for(const k in o){old[k]=localStorage.getItem(K+k);if(o[k]===null)localStorage.removeItem(K+k);else localStorage.setItem(K+k,o[k])}return true}
+    catch(e){for(const k in old)try{localStorage.removeItem(K+k)}catch(_){}
+      for(const k in old)if(old[k]!==null)try{localStorage.setItem(K+k,old[k])}catch(_){}
+      $('storeErr').classList.remove('hide');return false}}};
+const J={get(k,d){try{return JSON.parse(LS.get('_'+k,'null'))??d}catch(e){return d}},set(k,x){return LS.set('_'+k,JSON.stringify(x))}};
 
 // 입력값 저장/복원
 const FIELDS=[...document.querySelectorAll('#dSet input:not([type=file]),#dSet select,#kind')];
-function loadFields(){FIELDS.forEach(e=>{const sv=LS.get(e.id,null);if(sv!==null){if(e.type==='checkbox')e.checked=sv==='1';else e.value=sv}})}
+const defOf=e=>e.type==='checkbox'?(e.defaultChecked?'1':'0'):e.tagName==='SELECT'?([...e.options].find(o=>o.defaultSelected)||e.options[0]).value:e.defaultValue;
+function loadFields(){FIELDS.forEach(e=>{const sv=LS.get(e.id,null)??defOf(e);if(e.type==='checkbox')e.checked=sv==='1';else e.value=sv});
+  // 확인 월이 저장돼 있지 않으면: 이미 쓰던 데이터는 예전 기본값, 새로 시작하면 이번 달
+  if(!mi($('asOf').value)||LS.get('asOf',null)===null)$('asOf').value=LS.get('asOf',null)===null&&LS.get('net',null)!==null?'2027-03':ym(thisMonth())}
 loadFields();
+// 확인 월이 비어 있으면 기준이 매달 움직여 기록이 사라지므로, 처음 저장할 때 값으로 고정한다
+const pinAsOf=()=>{if(!mi(LS.get('asOf','')))LS.set('asOf',$('asOf').value=mi($('asOf').value)?$('asOf').value:ym(thisMonth()))};
 FIELDS.forEach(e=>{
-  const save=()=>LS.set(e.id,e.type==='checkbox'?(e.checked?'1':'0'):e.value);
+  const save=()=>{if(e.id!=='kind'&&e.id!=='asOf')pinAsOf();if(e.id==='asOf'&&!mi(e.value))return;LS.set(e.id,e.type==='checkbox'?(e.checked?'1':'0'):e.value)};
   e.addEventListener('change',()=>{save();refresh()});e.addEventListener('input',save);
   if(e.dataset.n!==undefined)e.addEventListener('blur',()=>{e.value=num(e.value).toLocaleString('ko-KR');save()});
 });
@@ -223,203 +243,289 @@ document.querySelectorAll('input[data-n]').forEach(e=>{if(!e.closest('#dSet'))e.
 // ================= 모델 =================
 const pmt=(P,r,n)=>n<=0?0:r===0?P/n:P*r/(1-Math.pow(1+r,-n));
 function incomeTax(x){const B=[[14e6,.06],[50e6,.15],[88e6,.24],[150e6,.35],[300e6,.38],[500e6,.40],[1e9,.42],[Infinity,.45]];let prev=0,t=0;for(const[u,r]of B){if(x>prev)t+=(Math.min(x,u)-prev)*r;prev=u}return t}
-function P(){const p={net:v('net'),living:v('living'),baseM:mi($('baseM').value)??NOW,g:pc('g'),inf:pc('inf'),sal:v('sal'),salY:v('salY'),salG:pc('salG'),
-  mgmt:v('mgmt'),prop:v('prop'),fee:v('fee'),ded:v('ded'),sP:v('sP'),sRate:pc('sRate'),sStart:mi($('sStart').value)??END+1,sN:v('sN'),
-  supRate:pc('supRate'),supOn:$('supOn').checked,gRate:pc('gRate'),opi:v('opi'),opiG:v('opiG'),opiY:v('opiY'),
-  cal:v('cal'),calOp:v('calOp'),calSal:v('calSal'),op1:v('op1'),op2:v('op2'),opL:v('opL'),spY:v('spY'),spN:v('spN'),opTh:v('opTh'),
+const v0=id=>Math.max(0,v(id)), year=id=>{const y=Math.round(v(id));return y>=2000&&y<=2100?y:null};
+function P(){const p={net:v0('net'),living:v0('living'),baseM:mi($('baseM').value)??NOW,g:pc('g'),inf:pc('inf'),sal:v0('sal'),salY:year('salY')??Math.floor(NOW/12),salG:pc('salG'),
+  mgmt:v0('mgmt'),prop:v0('prop'),fee:v0('fee'),ded:v0('ded'),sP:v0('sP'),sRate:pc('sRate'),sStart:mi($('sStart').value)??END+1,sN:Math.round(v0('sN')),
+  supRate:pc('supRate'),supOn:$('supOn').checked,gRate:pc('gRate'),opi:v0('opi'),opiG:v0('opiG'),opiY:year('opiY'),
+  cal:v0('cal'),calOp:v0('calOp'),calSal:v0('calSal'),op1:v('op1'),op2:v('op2'),opL:v('opL'),spY:year('spY')??2100,spN:Math.min(30,Math.round(v0('spN'))),opTh:v('opTh'),
   spF:pc('spF'),adj:pc('adj'),wh:pc('wh'),px:pc('px'),gam:+$('gam').value,mu:pc('mu'),sig:pc('sig'),rP:pc('rP'),h:pc('h')};
-  p.sEnd=p.sStart+p.sN;p.bump=p.sStart-6;return p}
-function SNAP(){return{d:mi($('asOf').value)??NOW,emer:v('emer'),res:v('res'),risk:v('risk'),pen:v('pen'),penPaid:v('penPaid'),
-  isaPaid:v('isaPaid'),house:v('house'),sBal:v('sBal'),gBal:v('gBal')}}
-function supTax(p){const sup=p.sP*Math.max(0,p.supRate-p.sRate),base=Math.max(0,p.sal+p.opiG-p.ded);return p.supOn?(incomeTax(base+sup)-incomeTax(base))*1.1:0}
-function costs(p,m){const t=(m-p.baseM)/12;return{inc:p.net*Math.pow(1+p.g,t),liv:p.living*Math.pow(1+p.inf,t),fix:p.mgmt+(p.prop+p.fee)/12+supTax(p)/12}}
-const SPAY=p=>pmt(p.sP,p.sRate/12,p.sN);
-const loanPay=(p,m,sBal)=>m>=p.sStart&&m<p.sEnd?SPAY(p):(m<p.sStart?sBal*p.sRate/12:0);
+    p.sEnd=p.sStart+p.sN;p.bump=p.sStart-6;
+  // 원금을 비웠으면 확인 월의 잔액을 남은 개월 수로 나눠 갚는다고 봄
+  if(!p.sP&&p.sN){const d=asOfM();p.pay=pmt(v0('sBal'),p.sRate/12,Math.max(1,p.sN-Math.max(0,d-p.sStart+1)))}
+  return p}
+const asOfM=()=>mi($('asOf').value)||mi(LS.get('asOf',''))||NOW;
+$('asOf').addEventListener('blur',()=>{if(!mi($('asOf').value)){$('asOf').value=ym(asOfM());refresh()}});
+function SNAP(){return{d:asOfM(),emer:v0('emer'),res:v0('res'),risk:v0('risk'),pen:v0('pen'),penPaid:v0('penPaid'),
+  isaPaid:v0('isaPaid'),house:v0('house'),sBal:v0('sBal'),gBal:v0('gBal'),short:v0('short'),peak:0}}
+// 이자지원 세금은 그 달에 남은 회사 대출 잔액 기준
+function supTax(p,bal){const sup=bal*Math.max(0,p.supRate-p.sRate),base=Math.max(0,p.sal+p.opiG-p.ded);return p.supOn?(incomeTax(base+sup)-incomeTax(base))*1.1:0}
+function costs(p,m,bal){const t=(m-p.baseM)/12;return{inc:p.net*Math.pow(1+p.g,t),liv:p.living*Math.pow(1+p.inf,t),fix:p.mgmt+(p.prop+p.fee)/12+supTax(p,bal)/12}}
+const SPAY=p=>p.pay??pmt(p.sP,p.sRate/12,p.sN);
+// 회사 대출 월 납입액: 상환 시작 전(또는 기간 미입력)은 이자만, 이후는 원리금. 남은 잔액+이자를 넘지 않음
+function loanPay(p,m,sBal){if(sBal<=0)return 0;const i=sBal*p.sRate/12;return m<p.sStart||!p.sN?i:Math.min(SPAY(p),sBal+i)}
+const amort=(p,m,bal)=>m>=p.sStart?Math.max(0,bal-(loanPay(p,m,bal)-bal*p.sRate/12)):bal;
+const gm=r=>Math.pow(1+r,1/12); // 연 수익률 → 월 배수
 
 // 특별성과급: Y년 4월 지급, 기준은 Y-1년 영업이익
 const opOf=(p,y)=>y<=p.spY-1?p.op1:y===p.spY?p.op2:p.opL;
 const salOf=(p,y)=>p.sal*Math.pow(1+p.salG,y-p.salY);
-function spGross(p,Y){if(!p.cal||!p.calOp||!p.calSal||Y<p.spY||Y>=p.spY+p.spN)return 0;const y=Y-1,op=opOf(p,y);
+function spGross(p,Y){if(!p.cal||!p.calOp||!p.calSal||Y<p.spY||Y>=p.spY+p.spN)return 0;const y=Y-1,op=Math.max(0,opOf(p,y));
   if(Y<p.spY+3&&op<p.opTh)return 0;return p.cal*(op/p.calOp)*(salOf(p,y)/p.calSal)*p.adj*(Y>p.spY?p.spF:1)}
-function spRefund(p,Y){const G=spGross(p,Y);if(!G)return 0;const base=Math.max(0,salOf(p,Y)+p.opiG*Math.pow(1+p.salG,Y-p.opiY+1)-p.ded);
-  return Math.max(0,G*p.wh-(incomeTax(base+G)-incomeTax(base))*1.1)}
-function schedule(p,scn,from){const E={},add=(m,a,k,g)=>{if(a>1&&m>from)(E[m]=E[m]||[]).push({a,k,g})};
-  for(let Y=p.opiY;Y<=2046;Y++)add(Y*12,p.opi*scn*Math.pow(1+p.salG,Y-p.opiY),'opi');
-  for(let Y=p.spY;Y<p.spY+p.spN;Y++){const N=spGross(p,Y)*(1-p.wh-INS);
-    for(let k=0;k<3;k++)add((Y+k)*12+3,N/3*Math.pow(1+p.px,k),'sp',Y*12+3);
-    add((Y+1)*12+1,spRefund(p,Y),'refund',Y*12+3)}
+const opiGross=(p,Y)=>p.opiY?p.opiG*Math.pow(1+p.salG,Math.max(0,Y-p.opiY)):0; // 첫 반영 연도 이전에도 같은 수준으로 받고 있었다고 봄
+function spRefund(p,Y,scn){const G=spGross(p,Y);if(!G)return 0;const base=Math.max(0,salOf(p,Y)+opiGross(p,Y)*(Y>=p.opiY?scn:1)-p.ded);
+  return G*p.wh-(incomeTax(base+G)-incomeTax(base))*1.1} // 음수면 추가 납부
+// 들어올 돈 일정. a=이 시나리오의 금액, c=상환 대비 계산에서 '확실하다'고 보는 금액(연 성과급은 원래 금액의 최대 50%)
+// own={d,k}: d월까지 이미 받은 자사주는 실제 보유분에 맞춰 k배
+function schedule(p,scn,own){const E={},add=(m,a,k,g,c)=>{if(Math.abs(a)>1)(E[m]=E[m]||[]).push({a,k,g,c})};
+  if(p.opiY)for(let Y=p.opiY;Y<=2046;Y++){const x=p.opi*Math.pow(1+p.salG,Y-p.opiY);add(Y*12,x*scn,'opi',undefined,x*Math.min(scn,HAIR))}
+  for(let Y=p.spY;Y<p.spY+p.spN;Y++){const g=Y*12+3,N=spGross(p,Y)*(1-p.wh-INS)*(own&&g<=own.d?own.k:1);
+    for(let k=0;k<3;k++)add((Y+k)*12+3,N/3*Math.pow(1+p.px,k),'sp',g);
+    add((Y+1)*12+1,spRefund(p,Y,scn),'refund',g)}
   return E}
-function lockedValue(p,m){let s=0;for(let Y=p.spY;Y<p.spY+p.spN;Y++){const g=Y*12+3;if(m<g)continue;const N=spGross(p,Y)*(1-p.wh-INS);
+// 실제 보유한 잠금 자사주가 있으면, 이미 받은 지급분을 그 금액에 맞춘다
+function ownOf(p,self,d){const L=lockedValue(p,d);return self>0&&L>0?{d,k:self/L}:null}
+function lockedValue(p,m,own){let s=0;for(let Y=p.spY;Y<p.spY+p.spN;Y++){const g=Y*12+3;if(m<g)continue;const N=spGross(p,Y)*(1-p.wh-INS)*(own&&g<=own.d?own.k:1);
   for(let k=1;k<3;k++)if(m<g+12*k)s+=N/3*Math.pow(1+p.px,(m-g)/12)}return s}
 
 // 목표 금액
-function ess(p,st,m){const mm=m>=p.bump&&m<p.sStart?p.sStart:m,c=costs(p,mm);return c.liv+c.fix+loanPay(p,mm,st.sBal)+st.gBal*p.gRate/12}
-const cred=(e,m)=>e.k==='opi'?HAIR:(e.g<=m?(e.k==='sp'?0.7:1):0);
-function need(p,st,m,E){let S=0,mx=0;const pay=SPAY(p),gi=st.gBal*p.gRate/12;
-  for(let t=Math.max(m+1,p.sStart);t<p.sEnd;t++){const c=costs(p,t);
-    S+=Math.max(0,c.liv+c.fix+pay+gi-c.inc)-(E[t]||[]).reduce((a,e)=>a+e.a*cred(e,m),0);if(S>mx)mx=S}
+function ess(p,st,m){const mm=m>=p.bump&&m<p.sStart?p.sStart:m,c=costs(p,mm,st.sBal);return c.liv+c.fix+loanPay(p,mm,st.sBal)+st.gBal*p.gRate/12}
+const cred=(e,m)=>e.k==='opi'?e.c:(e.g<=m?(e.k==='sp'?0.7:1)*e.a:0);
+function need(p,st,m,E){let S=0,mx=0,bal=st.sBal;const gi=st.gBal*p.gRate/12;
+  for(let t=Math.max(m+1,p.sStart);t<p.sEnd;t++){const c=costs(p,t,bal),pay=loanPay(p,t,bal);bal=amort(p,t,bal);
+    S+=Math.max(0,c.liv+c.fix+pay+gi-c.inc)-(E[t]||[]).reduce((a,e)=>a+cred(e,m),0);if(S>mx)mx=S}
   return mx}
 const wStar=(p,r)=>p.sig>0?Math.min(1,Math.max(0,(p.mu-r)/(p.gam*p.sig*p.sig))):0;
 
 // 배분: 모든 돈에 같은 순서
 function alloc(p,st,m,amt,E){
-  const d={em:0,rs:0,pen:0,rp:0,iv:0,safe:0};let left=Math.max(0,amt);
+  const d={sh:0,em:0,rs:0,pen:0,rp:0,iv:0,safe:0};let left=Math.max(0,amt);
   const e6=6*ess(p,st,m),nd=need(p,st,m,E),take=x=>{x=Math.max(0,Math.min(x,left));left-=x;return x};
+  d.sh=take(st.short||0); // 모자라서 빌린 것으로 본 돈부터 갚음
   d.em=take(e6-st.emer);d.rs=take(nd-st.res);d.pen=take(6e6-st.penPaid);
-  const w1=wStar(p,p.gRate),w2=wStar(p,p.rP);
-  if(left>0){if(st.gBal>0){const iv=left*w1,rp=Math.min(left-iv,st.gBal),rest=left-iv-rp;d.iv=iv+rest*w2;d.rp=rp;d.safe=rest*(1-w2)}
-    else{d.iv=left*w2;d.safe=left*(1-w2)}}
+  const w1=wStar(p,p.gRate),w2=wStar(p,p.rP*(1-TAX));
+  if(left>0){ // 대출 완납까지 필요한 돈에는 w1, 그 뒤 남는 돈에만 w2
+    const x=st.gBal<=0?0:w1<1?Math.min(left,st.gBal/(1-w1)):left,rest=left-x;
+    d.rp=x*(1-w1);d.iv=x*w1+rest*w2;d.safe=rest*(1-w2)}
   return{d,e6,nd,w1,w2}}
-function applyD(st,d,isa){st.emer+=d.em;st.res+=d.rs+d.safe;st.pen+=d.pen;st.penPaid+=d.pen;st.gBal=Math.max(0,st.gBal-d.rp);st.risk+=d.iv;st.isaPaid+=(isa||0)}
+function applyD(st,d,isa){st.short=Math.max(0,(st.short||0)-(d.sh||0));st.emer+=d.em;st.res+=d.rs+d.safe;st.pen+=d.pen;st.penPaid+=d.pen;st.gBal=Math.max(0,st.gBal-d.rp);st.risk+=d.iv;st.isaPaid+=(isa||0)}
 const isaUse=(st,d)=>Math.min(d.iv+d.rs+d.safe,Math.max(0,20e6-st.isaPaid));
 const ETF=[['하락 대기자금',.10,'MMF·CMA에 두고 전고점 대비 -10/-20/-30/-40%에서 1/4씩 투입'],['전세계·S&P500',.54,'KODEX 미국S&P500(379800), TIGER 미국S&P500(360750) 등'],['나스닥100',.27,'TIGER 미국나스닥100(133690) 등'],['금 현물',.09,'ACE KRX금현물(411060) 등']];
-function rowsFor(p,st,R){
+function rowsFor(p,st,R,m){
   const d=R.d,L=[];let isa=Math.max(0,20e6-st.isaPaid);const add=(k,a,dest)=>{if(a>=1)L.push({k,a,dest})};
   const ivISA=Math.min(d.iv,isa);isa-=ivISA;
+  const split=(k,a,inISA,out,why)=>{const x=Math.min(a,isa);isa-=x;const two=x>=1&&a-x>=1;add(k+(two?' (ISA)':''),x,inISA+why);add(k+(two?' (ISA 한도 초과분)':''),a-x,out+why)};
+  add('모자랐던 돈 갚기',d.sh,'지난달까지 부족해서 빌린 것으로 계산된 금액');
   add('비상금',d.em,`파킹통장·MMF · 필수지출 6개월치 ${man(R.e6)}원까지`);
-  add('상환 대비 적립',d.rs,`${isa>0?'ISA 안 예금·단기채':'예금·CMA'} · 대출 상환이 늘어나는 기간의 부족분 중 확실한 돈으로 못 메우는 ${man(R.nd)}원까지`);
-  add('연금저축 납입',d.pen,'연금저축 → S&P500 60 / 나스닥100 30 / 금 10 · 세액공제 13.2%');
-  add('보증보험대출 상환',d.rp,`500만 원 모이면 중도상환 · 확정 수익 ${(p.gRate*100).toFixed(2)}%`);
+  split('상환 대비 적립',d.rs,'ISA 안 예금·단기채','예금·CMA',` · 대출 상환이 늘어나는 기간의 부족분 중 확실한 돈으로 못 메우는 ${man(R.nd)}원까지`);
+  add('연금저축 납입',d.pen,`연금저축 → S&P500 60 / 나스닥100 30 / 금 10 · 세액공제 ${penCredit(p,m)}`);
+  add('보증보험대출 상환',d.rp,`확정 수익 ${(p.gRate*100).toFixed(2)}% · 계산은 바로 갚는 기준 (소액이면 500만 원 단위로 모아 갚아도 됨)`);
   if(d.iv>=1)ETF.forEach(([n,w,dest])=>add('ETF · '+n,d.iv*w,dest+(ivISA>=d.iv-1?' (ISA)':' (ISA 한도 후 일반계좌)')));
-  add('안전자산 (예금·채권)',d.safe,`대출을 다 갚은 뒤 주식 ${pct(R.w2)}를 뺀 나머지`);
+  split('안전자산 (예금·채권)',d.safe,'ISA 안 예금·채권','예금·채권',` · 대출을 다 갚은 뒤 주식 ${pct(R.w2)}를 뺀 나머지`);
+  // 원 단위로 맞추기: 버림한 뒤 남은 1원씩을 소수점이 큰 줄부터 더해 합계를 보존
+  const T=Math.round(L.reduce((a,x)=>a+x.a,0));L.forEach(x=>{x.f=x.a-Math.floor(x.a);x.a=Math.floor(x.a)});
+  let r=T-L.reduce((a,x)=>a+x.a,0);[...L].sort((a,b)=>b.f-a.f).forEach(x=>{if(r>0){x.a++;r--}});
   return L}
+// 연금저축 세액공제율(지방세 포함): 총급여 5,500만 원 이하 16.5%, 초과 13.2%
+function penCredit(p,m){if(!p.sal)return'13.2~16.5%';const Y=Math.floor(m/12);return salOf(p,Y)+opiGross(p,Y)+spGross(p,Y)<=55e6?'16.5%':'13.2%'}
 const tbl=(L,total)=>'<table>'+L.map(x=>`<tr><td><b>${x.k}</b><div class="why">${x.dest}</div></td><td class="n"><b>${won(x.a)}</b></td>${total?`<td class="n">${pct(x.a/total)}</td>`:''}</tr>`).join('')+'</table>';
 
 // ================= 잔액 추정 =================
 const evList=()=>J.get('events',[]);
-function step(p,st,m,E,auto){ // 한 달 진행. auto: 월급 배분 적용
+// 한 달의 돈 흐름 (잔액은 바꾸지 않음)
+function flows(p,st,m){const c=costs(p,m,st.sBal),sPay=loanPay(p,m,st.sBal),gi=st.gBal*p.gRate/12;return{c,sPay,gi,sur:c.inc-c.liv-c.fix-sPay-gi}}
+const RISK=p=>.9*gm(p.mu)+.1*gm(p.rP); // ETF 돈의 10%는 하락 대기자금(MMF)이라 예금 금리로 계산
+function accrue(p,st,m){ // 이자·수익과 대출 상환까지 반영하고, 월급 배분은 하지 않음
   if(m%12===0){st.penPaid=0;st.isaPaid=0}
-  st.emer*=1+p.rP/12;st.res*=1+p.rP/12;st.risk*=1+p.mu/12;st.pen*=1+p.mu/12;st.house*=Math.pow(1+p.h,1/12);
-  const c=costs(p,m),sInt=st.sBal*p.sRate/12,sPay=loanPay(p,m,st.sBal);
-  if(m>=p.sStart&&m<p.sEnd)st.sBal=Math.max(0,st.sBal-(sPay-sInt));
-  const sur=c.inc-c.liv-c.fix-sPay-st.gBal*p.gRate/12;
-  if(auto){if(sur>=0){const R=alloc(p,st,m,sur,E);applyD(st,R.d,isaUse(st,R.d))}
-    else{let n=-sur;for(const k of['res','emer','risk']){const t=Math.min(st[k],n);st[k]-=t;n-=t}st.short=(st.short||0)+n}}
-  return sur}
-function estNow(p){
-  const st=SNAP(),E=schedule(p,.5,NOW),ev=evList(),hold=J.get('hold',[]),px=PRICES;
+  st.emer*=gm(p.rP);st.res*=gm(p.rP);if(st.risk>0)st.risk*=RISK(p);if(st.pen>0)st.pen*=gm(p.mu);st.house*=gm(p.h);st.short*=1+p.gRate/12;st.peak=Math.max(st.peak,st.short);
+  const X=flows(p,st,m);st.sBal=amort(p,m,st.sBal);return X}
+function draw(st,n){for(const k of['res','emer','risk']){const t=Math.min(Math.max(0,st[k]),n);st[k]-=t;n-=t}
+  st.short+=n;st.peak=Math.max(st.peak,st.short)} // 못 메운 돈은 빌린 것으로 보고 부채에 더함
+function settle(p,st,m,a,E){if(a<0){draw(st,-a);return null}const R=alloc(p,st,m,a,E);applyD(st,R.d,isaUse(st,R.d));return R}
+function step(p,st,m,E){const X=accrue(p,st,m);settle(p,st,m,X.sur,E);return X.sur}
+// 지금 잔액 추정. plan=이번 달 월급을 나누기 직전 상태와 흐름 (자동이체 안내용, 잔액 추정과 같은 계산)
+function estimate(p,H){
+  const st=SNAP(),ev=evList(),hold=H||J.get('hold',[]),hv=holdValue(hold),self=hv['자사주(잠금)'],E=schedule(p,HAIR,ownOf(p,self,Math.max(st.d,NOW)));
+  // 이미 종목으로 등록한 금액(b)은 빼고, 아직 종목으로 등록하지 않은 돈만 따라간다
+  const reg=a=>hold.filter(h=>a.includes(h.acct)&&h.src!=='res'),R1=reg(['ISA','일반']),R2=reg(['연금저축']),sum=L=>L.reduce((a,h)=>a+(h.b||0),0);
+  const move=(L,k,t)=>{st[k]-=sum(L.filter(h=>t(h.bm??st.d)))}, d0=st.d; // bm=등록한 달
+  move(R1,'risk',x=>x<=d0);move(R2,'pen',x=>x<=d0);
   const apply=m=>ev.filter(e=>e.m===m).forEach(e=>applyD(st,e.d,e.isa));
-  apply(st.d);
-  for(let m=st.d+1;m<=NOW;m++){step(p,st,m,E,true);apply(m)}
+  let plan=null;apply(st.d);
+  for(let m=st.d+1;m<=NOW;m++){const X=accrue(p,st,m);if(m===NOW)plan={st:{...st},X,m};settle(p,st,m,X.sur,E);apply(m);move(R1,'risk',x=>x===m);move(R2,'pen',x=>x===m)}
+  if(!plan)plan={st:{...st},X:flows(p,st,st.d),m:st.d};
   st.d=Math.max(st.d,NOW);
-  const hv=holdValue(hold,px);
-  if(hv.n>0){st.risk=hv.ISA+hv['일반'];if(hv.pn>0)st.pen=hv['연금저축']}
-  st.self=hv['자사주(잠금)'];
-  return st}
+  // b가 없는 예전 기록이 섞여 있으면 예전처럼 종목 평가액이 곧 전체 잔액
+  const rest=(x,L)=>L.some(h=>h.b===undefined)?0:Math.max(0,x);
+  // 적립금으로 산 종목: 적립금 잔액에 이미 들어 있으므로 등록 뒤의 평가 차이만 더한다
+  const RS=hold.filter(h=>h.src==='res'),rv=RS.reduce((a,h)=>a+valueOf(h).val,0);
+  RS.forEach(h=>{st.res+=valueOf(h).val-(h.b||0)*Math.pow(gm(p.rP),Math.max(0,st.d-(h.bm??st.d)))});
+  st.free={res:Math.max(0,st.res-rv),risk:rest(st.risk,R1),pen:rest(st.pen,R2)}; // 아직 종목으로 등록하지 않은 돈
+  st.risk=st.free.risk+hv.ISA+hv['일반'];st.pen=st.free.pen+hv['연금저축'];
+  st.self=self;st.unk=hv.unk;
+  return{st,plan,E}}
+// 등록 금액(b)이 없는 예전 종목: 지금은 '종목 평가액=전체 잔액'으로 두고, 이후 납입분부터 따로 더해지게 한다
+let PXDONE=false; // 주가를 한 번 받아 본 뒤에 나눈다
+function migrateHold(){if(!PXDONE)return;const h=J.get('hold',[]);if(!h.some(x=>x.b===undefined))return;const bm=Math.max(asOfM(),NOW);
+  const free=estimate(P(),h.map(x=>({...x,b:x.b??0}))).st.free,kind=x=>x.acct==='연금저축'?'pen':x.acct==='자사주(잠금)'?null:'risk';
+  // 잔액을 평가액 비율로 나눠 둔다 (하나를 지웠을 때 그 종목 몫만 돌아오도록)
+  const old=h.filter(x=>x.b===undefined),tot={},cnt={};old.forEach(x=>{const k=kind(x);tot[k]=(tot[k]||0)+valueOf(x).val;cnt[k]=(cnt[k]||0)+1});
+  const share=old.map(x=>{const k=kind(x);return k?free[k]*(tot[k]>0?valueOf(x).val/tot[k]:1/cnt[k]):0});
+  old.forEach((x,i)=>{x.b=share[i];x.bm=bm});J.set('hold',h)}
+function estNow(p){return estimate(p).st}
 
 // ================= 주가 =================
 let PRICES=null;
-function priceOf(code){const it=PRICES?.items?.[code.toUpperCase()]||PRICES?.items?.[code];if(!it)return null;
-  return{...it,krw:it.price*(it.cur==='USD'?(PRICES.fx?.USDKRW||0):1)}}
-function holdValue(hold){const s={ISA:0,'연금저축':0,'일반':0,'자사주(잠금)':0,n:hold.length,pn:0};
-  hold.forEach(h=>{const q=priceOf(h.code),fx=q&&q.cur==='USD'?(PRICES.fx?.USDKRW||0):1;const val=q?h.qty*q.krw:h.qty*h.avg*fx;s[h.acct]=(s[h.acct]||0)+val;if(h.acct==='연금저축')s.pn++});
+const curOf=h=>priceOf(h.code)?.cur||(/^\d/.test(h.code)?'KRW':'USD');
+const fxOf=cur=>cur==='USD'?(PRICES?.fx?.USDKRW||null):1;
+function priceOf(code){return PRICES?.items?.[String(code).toUpperCase()]||PRICES?.items?.[code]||null}
+// 평가액(원): 현재가 → 없으면 매수가 → 환율도 없으면 등록 당시 금액. known=false면 믿을 수 없는 값
+function valueOf(h){const q=priceOf(h.code),fx=fxOf(curOf(h)),px=q?q.price:h.avg;
+  return fx&&px>0?{val:h.qty*px*fx,known:true}:{val:h.b||0,known:false}}
+function holdValue(hold){const s={ISA:0,'연금저축':0,'일반':0,'자사주(잠금)':0,unk:[]};
+  hold.forEach(h=>{const x=valueOf(h);if(h.src!=='res')s[h.acct]=(s[h.acct]||0)+x.val;if(!x.known)s.unk.push(h.code)});
   return s}
-async function loadPrices(){try{const r=await fetch('prices.json?ts='+Date.now(),{cache:'no-store'});if(r.ok)PRICES=await r.json()}catch(e){}}
+// 받지 못하면 이 기기에 마지막으로 저장된 가격·환율을 쓴다
+async function loadPrices(){const old=PRICES||J.get('px',null);let px=null;
+  try{const r=await fetch('prices.json?ts='+Date.now(),{cache:'no-store'});if(r.ok)px=await r.json()}catch(e){}
+  if(px){if(!px.fx?.USDKRW&&old?.fx?.USDKRW){px.fx={...px.fx,USDKRW:old.fx.USDKRW};px.fxOld=true}J.set('px',px)}
+  PRICES=px||(old&&{...old,stale:true});PXDONE=true}
 
 // ================= 이번 달: 자동이체 설정표 =================
-function planLines(p,st,m,E){
-  const c=costs(p,m),sPay=loanPay(p,m,st.sBal),gi=st.gBal*p.gRate/12,sur=c.inc-c.liv-c.fix-sPay-gi;
+function planLines(p,st,m,E,X){
+  const{c,sPay,gi,sur}=X;
   const fixed=[['회사 대출 '+(m>=p.sStart?'원리금':'이자'),sPay,'자동이체'],['보증보험대출 이자',gi,'자동이체'],['관리비',p.mgmt,'아파트 자동이체'],
-    ['세금·보험료 적립',(p.prop+p.fee)/12,'파킹통장 하위 계좌 (재산세 7·9월, 보증료)'],['이자지원 세금',supTax(p)/12,'월급에서 원천징수된다고 보고 차감 (추정)'],['생활비통장',c.liv,'카드·간편결제 결제계좌']].filter(x=>x[1]>=1);
-  const R=sur>0?alloc(p,st,m,sur,E):null;
-  return{c,sur,fixed,R,L:R?rowsFor(p,st,R):[]}}
+    ['세금·보험료 적립',(p.prop+p.fee)/12,'파킹통장 하위 계좌 (재산세 7·9월, 보증료)'],['이자지원 세금',c.fix-p.mgmt-(p.prop+p.fee)/12,'월급에서 원천징수된다고 보고 차감 (추정)'],['생활비통장',c.liv,'카드·간편결제 결제계좌']].filter(x=>x[1]>=1);
+  const R=sur>=1?alloc(p,st,m,sur,E):null;
+  return{c,sur,fixed,R,L:R?rowsFor(p,st,R,m):[]}}
 function sig(L){return L.map(x=>x.k).join('|')}
 function renderPlan(){
-  const p=P(),st=estNow(p),E=schedule(p,.5,NOW),m=Math.max(NOW,mi($('asOf').value)??NOW),X=planLines(p,st,m,E);
+  const p=P(),{st:cur,plan,E}=estimate(p),st=plan.st,m=plan.m,X=planLines(p,st,m,E,plan.X);
   let h=`<div class="card"><h2>월급날 자동이체 설정 (${ym(m)})</h2>`;
   if(!p.net){$('out-plan').innerHTML=h+'<div class="note">설정에서 월 실수령과 생활비를 입력하거나 데이터를 가져오세요.</div></div>';return}
     h+=`<div class="note" style="margin-bottom:6px">예상 월급 ${won(X.c.inc)}에서 아래 금액을 빼고 남는 돈을 나눕니다.</div><table>`+
     X.fixed.map(x=>`<tr><td>${x[0]}<div class="why">${x[2]}</div></td><td class="n">${won(x[1])}</td></tr>`).join('')+
     `<tr><td><b>나눌 돈</b></td><td class="n"><b>${won(X.sur)}</b></td></tr></table>`;
-  if(X.sur<=0)h+=`<div class="alert bad" style="margin-top:8px">매달 ${won(-X.sur)}이 부족합니다. 상환 대비 적립금 → 비상금 순서로 자동이체해 메우세요.</div>`;
+  if(m>NOW)h=h.replace('</h2>','</h2><div class="note">설정의 확인 월이 미래('+ym(m)+')라서 그때 잔액을 기준으로 보여줍니다.</div>');
+  if(Math.abs(X.sur)<1)h+='<div class="note" style="margin-top:8px">이번 달은 나눌 돈이 없습니다.</div>';
+  else if(X.sur<0)h+=`<div class="alert bad" style="margin-top:8px">매달 ${won(-X.sur)}이 부족합니다. 상환 대비 적립금 → 비상금 순서로 자동이체해 메우세요.</div>`;
   else h+='<div style="margin-top:10px"><b>나눌 돈 자동이체</b></div>'+tbl(X.L,X.sur);
   // 다음 변경 시점 (성과급 없이 월급만 들어온다고 가정)
-  const s2={...st};let chg=null;const base=sig(X.L);
-  for(let k=m+1;k<=m+60;k++){step(p,s2,k,E,true);const Y=planLines(p,s2,k,E);if(sig(Y.L)!==base||(X.sur>0)!==(Y.sur>0)){chg={k,Y};break}}
+  const s2={...cur};let chg=null;const base=sig(X.L);
+  for(let k=m+1;k<=m+60;k++){const F=accrue(p,s2,k),Y=planLines(p,s2,k,E,F);settle(p,s2,k,F.sur,E);if(sig(Y.L)!==base||(X.sur>0)!==(Y.sur>0)){chg={k,Y};break}}
   h+=chg?`<div class="note" style="margin-top:8px">월급만 들어온다면 <b>${ym(chg.k)}</b>부터 설정이 바뀝니다: ${chg.Y.L.map(x=>esc(x.k)+' '+man(x.a)).join(', ')||'부족분 인출'}. 성과급을 기록하면 다시 계산됩니다.</div>`:'<div class="note" style="margin-top:8px">앞으로 5년간 이 설정 그대로입니다(금액만 연 1회 소폭 조정).</div>';
   $('out-plan').innerHTML=h+'</div>'}
 
 // ================= 이번 달: 목돈 =================
-let lastA=null;
-function runA(){
-  const p=P(),st=estNow(p),E=schedule(p,.5,NOW),amt=v('inAmt');
-  if(amt<=0){$('out-a').innerHTML='<div class="note" style="margin-top:8px">입금액을 넣으세요.</div>';return}
-  const R=alloc(p,st,st.d,amt,E),L=rowsFor(p,st,R);lastA={m:st.d,d:R.d,isa:isaUse(st,R.d),amt,kind:$('kind').selectedOptions[0].text};
-  $('out-a').innerHTML='<div style="margin-top:10px"></div>'+tbl(L,amt)+'<button class="go" id="btnRec">실행했어요 (기록)</button>';
-  $('btnRec').onclick=()=>{const ev=evList();ev.push({...lastA,t:Date.now()});J.set('events',ev);$('out-a').innerHTML='<div class="note" style="margin-top:8px">기록했습니다. 자산과 자동이체 설정에 반영됩니다.</div>';lastA=null;refresh()}}
+function runA(msg){
+  NOW=thisMonth();
+  const calc=()=>{const p=P(),{st,E}=estimate(p),amt=v('inAmt');if(amt<=0)return null;const R=alloc(p,st,st.d,amt,E);
+    return{L:rowsFor(p,st,R,st.d),amt,rec:{m:st.d,d:R.d,isa:isaUse(st,R.d),amt,kind:$('kind').selectedOptions[0].text}}};
+  const A=calc();
+  if(!A){$('out-a').innerHTML='<div class="note" style="margin-top:8px">입금액을 넣으세요.</div>';return}
+  $('out-a').innerHTML=(typeof msg==='string'?`<div class="alert bad" style="margin-top:8px">${msg}</div>`:'')+'<div style="margin-top:10px"></div>'+tbl(A.L,A.amt)+'<button class="go" id="btnRec">실행했어요 (기록)</button>';
+  $('btnRec').onclick=()=>{NOW=thisMonth();const B=calc();
+    // 계산한 뒤 입력·설정·달이 바뀌었으면 옛 결과를 기록하지 않고 다시 보여준다
+    if(!B||B.rec.m!==A.rec.m||B.rec.kind!==A.rec.kind||B.amt!==A.amt||JSON.stringify(B.L)!==JSON.stringify(A.L)||Math.abs(B.rec.isa-A.rec.isa)>=1){runA('그사이 입력이나 잔액이 바뀌어 다시 계산했습니다. 확인하고 다시 눌러 주세요.');return}
+    pinAsOf();const ev=evList();ev.push({...B.rec,t:Date.now()});
+    const ok=J.set('events',ev);
+    $('out-a').innerHTML=ok?'<div class="note" style="margin-top:8px">기록했습니다. 자산과 자동이체 설정에 반영됩니다.</div>':'<div class="alert bad" style="margin-top:8px">저장하지 못했습니다. 기록되지 않았습니다.</div>';
+    refresh()}}
 
 function renderRule(){
-  const p=P(),st=estNow(p),E=schedule(p,.5,NOW),w1=wStar(p,p.gRate),w2=wStar(p,p.rP),e6=6*ess(p,st,st.d),nd=need(p,st,st.d,E);
+  const p=P(),{st,E}=estimate(p),w1=wStar(p,p.gRate),w2=wStar(p,p.rP*(1-TAX)),e6=6*ess(p,st,st.d),nd=need(p,st,st.d,E);
   $('out-rule').innerHTML=`<ol style="margin-top:8px">
+  ${st.short>=1?`<li><b>부족해서 빌린 돈 먼저 갚기: ${man(st.short)}원</b><div class="why">이자가 나가는 빚이라 비상금보다 먼저 갚습니다.</div></li>`:''}
   <li><b>비상금: 필수지출 6개월치 (지금 ${man(e6)}원)</b><div class="why">필수지출 = 생활비·관리비·세금 + 대출 상환액. 월급과 성과급이 같은 업황에 묶여 있어 3개월이 아닌 6개월로 잡았습니다. 원리금 상환 시작 6개월 전부터는 그때 지출 기준으로 올라갑니다.</div></li>
   <li><b>상환 대비 적립: 지금 기준 ${man(nd)}원</b><div class="why">원리금 상환이 시작되면(${ym(p.sStart)}~, 월 약 ${man(SPAY(p))}원) 월급만으로는 부족합니다. 상환 기간 월 부족분에서 '확실한 돈'만 빼고 남는 금액을 미리 안전자산으로 쌓습니다. 확실한 돈은 연 성과급 50%, 이미 받아 잠겨 있는 자사주 70%(주가 -30% 대비), 확정된 환급입니다. 아직 받지 않은 특별성과급은 0으로 봅니다.</div></li>
-  <li><b>연금저축: 연 600만 원</b><div class="why">세액공제 13.2%는 넣는 순간의 확정 수익입니다. 55세 전 인출 시 16.5% 과세라 1·2번 다음입니다.</div></li>
-  <li><b>남는 돈: 주식 ${pct(w1)} / 보증대출 상환 ${pct(1-w1)}</b> (다 갚은 뒤: 주식 ${pct(w2)} / 예금·채권 ${pct(1-w2)})<div class="why">머튼 공식: 주식 비중 = (기대수익 ${(p.mu*100).toFixed(1)}% − 대안 수익) ÷ (위험회피 γ ${p.gam} × 변동성 ${(p.sig*100).toFixed(0)}%²). 대안 수익은 대출이 있으면 대출 금리 ${(p.gRate*100).toFixed(2)}%, 없으면 예금 금리 ${(p.rP*100).toFixed(1)}%. 집을 대출로 사서 이미 위험이 크므로 기본은 중립(γ=3).</div></li>
+  <li><b>연금저축: 연 600만 원</b><div class="why">세액공제 ${penCredit(p,st.d)}는 넣는 순간의 확정 수익입니다. 55세 전 인출 시 16.5% 과세라 1·2번 다음입니다.</div></li>
+  <li><b>남는 돈: 주식 ${pct(w1)} / 보증대출 상환 ${pct(1-w1)}</b> (다 갚은 뒤: 주식 ${pct(w2)} / 예금·채권 ${pct(1-w2)})<div class="why">머튼 공식: 주식 비중 = (기대수익 ${(p.mu*100).toFixed(1)}% − 대안 수익) ÷ (위험회피 γ ${p.gam} × 변동성 ${(p.sig*100).toFixed(0)}%²). 대안 수익은 대출이 있으면 대출 금리 ${(p.gRate*100).toFixed(2)}%, 없으면 세후 예금 금리 ${(p.rP*(1-TAX)*100).toFixed(2)}%. 집을 대출로 사서 이미 위험이 크므로 기본은 중립(γ=3).</div></li>
   <li><b>ETF: 전세계·S&P500 54 / 나스닥100 27 / 금 9 / 하락 대기 10</b><div class="why">시가총액 지수가 핵심, 나스닥100은 상위 종목이 겹쳐 일부만, 금은 위기 완충. <b>반도체·자사주 0%</b>: 월급·성과급이 이미 같은 업황에 묶여 있어 자사주도 풀리면 매도.</div></li>
   <li><b>계좌 순서: 연금저축 → ISA(연 2,000만) → 일반</b><div class="why">ISA 수익 200만 원 비과세·초과 9.9%, 일반계좌 해외 ETF 15.4%·금융소득 2,000만 원 초과 시 종합과세.</div></li></ol>`}
 
 function renderD(){
   const p=P();if(!p.cal){$('out-d').innerHTML='<div class="note" style="margin-top:8px">설정의 성과급 항목을 입력하면 표시됩니다.</div>';return}
   let rows='',tot=0,totN=0;
-  for(let Y=p.spY;Y<p.spY+p.spN;Y++){const G=spGross(p,Y),N=G*(1-p.wh-INS),R=spRefund(p,Y);tot+=G;totN+=N+R;
+  for(let Y=p.spY;Y<p.spY+p.spN;Y++){const G=spGross(p,Y),N=G*(1-p.wh-INS),R=spRefund(p,Y,HAIR);tot+=G;totN+=N+R;
     rows+=`<tr><td>${Y}-04</td><td class="n">${opOf(p,Y-1)}조</td><td class="n"><b>${man(G)}</b></td><td class="n">${man(N)}</td><td class="n">${man(R)}</td></tr>`}
-  $('out-d').innerHTML=`<div class="note" style="margin:8px 0">세전 = ${man(p.cal)}원 × (전년 영업이익 ÷ ${p.calOp}조) × (전년 연봉 ÷ ${man(p.calSal)}원) × 보정 ${pct(p.adj)}${p.spF!==1?` × 둘째 지급부터 ${pct(p.spF)}`:''}. 첫 3년은 영업이익 ${p.opTh}조 미만이면 0. 받는 주식 = 세전 × (1 − 원천징수 ${(p.wh*100).toFixed(1)}% − 보험료 약 4%), 1/3씩 즉시·1년·2년 뒤 매도 가능. 실제 세율이 원천징수율보다 낮아 다음 해 2월 환급.</div>
-  <div class="scroll"><table><tr><th>지급</th><th class="n">기준 영업이익</th><th class="n">세전</th><th class="n">받는 주식</th><th class="n">환급</th></tr>${rows}
+  $('out-d').innerHTML=`<div class="note" style="margin:8px 0">세전 = ${man(p.cal)}원 × (전년 영업이익 ÷ ${p.calOp}조) × (전년 연봉 ÷ ${man(p.calSal)}원) × 보정 ${pct(p.adj)}${p.spF!==1?` × 둘째 지급부터 ${pct(p.spF)}`:''}. 첫 3년은 영업이익 ${p.opTh}조 미만이면 0. 받는 주식 = 세전 × (1 − 원천징수 ${(p.wh*100).toFixed(1)}% − 보험료 약 4%), 1/3씩 즉시·1년·2년 뒤 매도 가능. 실제 세율과 원천징수율의 차이는 다음 해 2월에 정산 (−는 추가 납부).</div>
+  <div class="scroll"><table><tr><th>지급</th><th class="n">기준 영업이익</th><th class="n">세전</th><th class="n">받는 주식</th><th class="n">세금 정산</th></tr>${rows}
   <tr><td><b>합계</b></td><td></td><td class="n"><b>${man(tot)}</b></td><td class="n" colspan="2"><b>실수령 ${man(totN)}</b></td></tr></table></div>`}
 
 // ================= 자산 =================
+// 분기 점검에서 직접 고친 칸은 확정할 때까지 추정값으로 다시 덮지 않는다
+const qEdit=new Set();let qMonth=NOW;
+['qEmer','qRes','qLiv','qG','qShort','qRisk','qPenBal','qPen','qIsa'].forEach(id=>$(id).addEventListener('input',()=>qEdit.add(id)));
 function renderB(){
-  const p=P(),st=estNow(p),E=schedule(p,.5,NOW),m=st.d,c=costs(p,m),it=loanPay(p,m,st.sBal)+st.gBal*p.gRate/12;
-  const assets=st.house+st.emer+st.res+st.risk+st.pen+(st.self||0),debt=st.sBal+st.gBal,sur=c.inc-c.liv-c.fix-it,e6=6*ess(p,st,m),nd=need(p,st,m,E);
+  qMonth=NOW;
+  const p=P(),{st,plan,E}=estimate(p),m=st.d;
+  const assets=st.house+st.emer+st.res+st.risk+st.pen+(st.self||0),debt=st.sBal+st.gBal+st.short,sur=plan.X.sur,e6=6*ess(p,st,m),nd=need(p,st,m,E);
   const ev=evList().length;
   $('out-b').innerHTML=`<div class="card"><h2>지금 추정 자산 (${ym(NOW)})</h2>
-  <div class="note" style="margin-bottom:8px">${ym(mi($('asOf').value)??NOW)}에 확인한 잔액 + 그 뒤 자동이체${ev?` + 기록한 성과급 ${ev}건`:''}${PRICES?' + 보유 종목 현재가':''}로 계산했습니다.</div>
+  <div class="note" style="margin-bottom:8px">${ym(asOfM())}에 확인한 잔액 + 그 뒤 자동이체${ev?` + 기록한 성과급 ${ev}건`:''}${PRICES?' + 보유 종목 현재가':''}로 계산했습니다.</div>
   <div class="kpi"><div><small>순자산</small><span class="big">${eok(assets-debt)}</span></div>
   <div><small>월 나눌 돈</small><span class="big">${man(sur)}원</span></div>
   <div><small>비상금 목표</small><span class="big">${e6>0?pct(Math.min(1,st.emer/e6)):'-'}</span><small>${man(e6)}원</small></div>
   <div><small>상환 대비 적립</small><span class="big">${nd>0?pct(Math.min(1,st.res/nd)):'충분'}</span><small>필요 ${man(nd)}원</small></div></div>
-  <table style="margin-top:8px">${[['집 시세',st.house],['비상금',st.emer],['상환 대비 적립금',st.res],['ETF',st.risk],['연금저축',st.pen],['자사주(잠금)',st.self||0],['회사 대출',-st.sBal],['보증보험대출',-st.gBal]].filter(x=>x[1]).map(x=>`<tr><td>${x[0]}</td><td class="n">${won(x[1])}</td></tr>`).join('')}</table>
+  <table style="margin-top:8px">${[['집 시세',st.house],['비상금',st.emer],['상환 대비 적립금',st.res],['ETF',st.risk],['연금저축',st.pen],['자사주(잠금)',st.self||0],['회사 대출',-st.sBal],['보증보험대출',-st.gBal],['부족해서 빌린 돈 (추정)',-st.short]].filter(x=>x[1]).map(x=>`<tr><td>${x[0]}</td><td class="n">${won(x[1])}</td></tr>`).join('')}</table>
   ${assets>0?`<div class="note" style="margin-top:6px">부동산 ${pct(st.house/assets)} · 부채비율 ${pct(debt/assets)}</div>`:''}</div>`;
   // 분기 점검 기본값
-  const fill=(id,x)=>{$(id).value=Math.round(x).toLocaleString('ko-KR')};
-  fill('qEmer',st.emer);fill('qRes',st.res);fill('qG',st.gBal);fill('qPen',st.penPaid);fill('qIsa',st.isaPaid);
+  const fill=(id,x)=>{if(!qEdit.has(id))$(id).value=Math.round(x).toLocaleString('ko-KR')};
+  fill('qEmer',st.emer);fill('qRes',st.res);fill('qG',st.gBal);fill('qShort',st.short);fill('qRisk',st.risk);fill('qPenBal',st.pen);fill('qPen',st.penPaid);fill('qIsa',st.isaPaid);
   renderH();renderEv()}
 function renderH(){
   const hold=J.get('hold',[]);
   if(!hold.length){$('out-h').innerHTML='<div class="note">보유 종목을 추가하면 현재가로 평가합니다.</div>'}
-  else{let tv=0,tc=0;
-    const rows=hold.map((h,i)=>{const q=priceOf(h.code),fx=q&&q.cur==='USD'?(PRICES.fx?.USDKRW||0):1,cost=h.qty*h.avg*fx,val=q?h.qty*q.krw:cost;tv+=val;tc+=cost;const r=cost?val/cost-1:0;
-      return`<tr><td><b>${esc(q?.name||h.code)}</b><div class="why">${esc(h.acct)} · ${esc(h.code)} · ${h.qty}주 · 평단 ${h.avg.toLocaleString('ko-KR')}${q?.cur==='USD'?'$':'원'}${q?` · 현재 ${q.price.toLocaleString('ko-KR')}${q.cur==='USD'?'$':'원'}`:' · <span class="pill warn">가격 없음</span>'}</div></td><td class="n">${won(val)}<div class="${r>=0?'up':'dn'}">${r>=0?'+':''}${(r*100).toFixed(1)}%</div></td><td><button class="x" data-del="${i}" aria-label="삭제">✕</button></td></tr>`}).join('');
-    const r=tc?tv/tc-1:0;
-    $('out-h').innerHTML=`<div class="kpi"><div><small>평가액</small><span class="big">${won(tv)}</span></div><div><small>손익</small><span class="big ${r>=0?'up':'dn'}">${r>=0?'+':''}${man(tv-tc)}원</span><small>${(r*100).toFixed(1)}%</small></div></div><table style="margin-top:8px">${rows}</table>`;
-    document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const h=J.get('hold',[]);h.splice(+b.dataset.del,1);J.set('hold',h);refresh()})}
+  else{let tv=0,gv=0,gc=0;
+    const rows=hold.map((h,i)=>{const q=priceOf(h.code),cur=curOf(h),u=cur==='USD'?'$':'원',fx=fxOf(cur),{val,known}=valueOf(h),qty=num(h.qty),avg=num(h.avg);tv+=val;
+      const cost=fx&&avg>0?qty*avg*fx:null,r=q&&known&&cost?val/cost-1:null;if(r!==null){gv+=val;gc+=cost}
+      const old=q&&(PRICES.failed||[]).includes(h.code);
+      return`<tr><td><b>${esc(q?.name||h.code)}</b><div class="why">${esc(h.acct)}${h.src==='res'?' (적립금)':''} · ${esc(h.code)} · ${qty}주${avg>0?` · 평단 ${avg.toLocaleString('ko-KR')}${u}`:' · 평단 미입력'}${q?` · 현재 ${num(q.price).toLocaleString('ko-KR')}${u}${old?` <span class="pill warn">${esc(q.date||'')} 가격</span>`:''}`:' · <span class="pill warn">가격 없음</span>'}${known?'':' <span class="pill warn">평가 불가</span>'}</div></td><td class="n">${won(val)}${r===null?'':`<div class="${r>=0?'up':'dn'}">${r>=0?'+':''}${(r*100).toFixed(1)}%</div>`}</td><td><button class="x" data-del="${i}" aria-label="삭제">✕</button></td></tr>`}).join('');
+    const r=gc?gv/gc-1:null;
+    $('out-h').innerHTML=`<div class="kpi"><div><small>평가액</small><span class="big">${won(tv)}</span></div><div><small>손익</small>${r===null?'<span class="big">-</span>':`<span class="big ${r>=0?'up':'dn'}">${r>=0?'+':''}${man(gv-gc)}원</span><small>${(r*100).toFixed(1)}%</small>`}</div></div><table style="margin-top:8px">${rows}</table>`;
+    document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const h=J.get('hold',[]);h.splice(+b.dataset.del,1);LS.setAll(putList('_hold',h,'x'));refresh()})}
   $('pxInfo').textContent=PRICES?`주가 기준: ${PRICES.updated||''} (매 영업일 장 마감 후 자동 갱신)${PRICES.fx?.USDKRW?` · 환율 ${PRICES.fx.USDKRW.toLocaleString('ko-KR')}원`:''}`:'주가 파일을 불러오지 못했습니다. 웹 주소(GitHub Pages)로 열면 자동으로 불러옵니다. 가격이 없으면 매수가로 평가합니다.';
+  if(PRICES?.stale)$('pxInfo').textContent+=' · 새 주가를 받지 못해 마지막으로 받은 가격을 씁니다.';
+  if(PRICES&&(PRICES.fxOld||(PRICES.failed||[]).includes('USDKRW')))$('pxInfo').textContent+=' · 환율은 갱신에 실패해 이전 값입니다.';
   const miss=hold.filter(h=>!priceOf(h.code)).map(h=>h.code);
   if(PRICES&&miss.length)$('pxInfo').textContent+=` · 가격 없는 종목(${miss.join(', ')})은 저장소의 tickers.json에 추가하세요.`}
-function renderEv(){const ev=evList();
-  $('out-ev').innerHTML=ev.length?'<table style="margin-top:8px">'+ev.map((e,i)=>`<tr><td>${ym(e.m)} · ${esc(e.kind||'')}</td><td class="n">${won(e.amt)}</td><td><button class="x" data-ev="${i}" aria-label="삭제">✕</button></td></tr>`).join('')+'</table>':'<div class="note" style="margin-top:8px">아직 없습니다.</div>';
-  document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{const e=evList();e.splice(+b.dataset.ev,1);J.set('events',e);refresh()})}
+// 확인 월보다 앞선 기록은 잔액에 들어 있는지 알 수 없어 계산에서 빠진다. 지우지 않고 사용자가 고르게 한다
+const late=e=>e.m<asOfM();
+function renderEv(){const ev=evList(),n=ev.filter(late).length;
+  $('evWarn').innerHTML=n?`<div class="alert bad">확인한 잔액(${ym(asOfM())})보다 앞선 기록이 ${n}건 있어 자산에 반영되지 않았습니다. 아래 '기록한 성과급 분배'에서, 잔액에 빠져 있으면 <b>더하기</b>, 이미 들어 있으면 <b>✕</b>를 누르세요.</div>`:'';
+  $('out-ev').innerHTML=ev.length?'<table style="margin-top:8px">'+ev.map((e,i)=>`<tr><td>${ym(e.m)} · ${esc(e.kind||'')}${late(e)?` <span class="pill warn">미반영</span> <button class="sub" data-add="${i}">더하기</button>`:''}</td><td class="n">${won(e.amt)}</td><td><button class="x" data-ev="${i}" aria-label="삭제">✕</button></td></tr>`).join('')+'</table>':'<div class="note" style="margin-top:8px">아직 없습니다.</div>';
+  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const e=evList();e[+b.dataset.add].m=asOfM();J.set('events',e);refresh()});
+  document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{const e=evList();e.splice(+b.dataset.ev,1);LS.setAll(putList('_events',e,'x'));refresh()})}
 function confirmQ(){
-  const p=P(),st=estNow(p),set=(id,x)=>{$(id).value=Math.round(x).toLocaleString('ko-KR');LS.set(id,$(id).value)};
-  const liv=v('qLiv'),extra=Math.max(0,liv-costs(p,NOW).liv);
-  set('emer',v('qEmer'));set('res',v('qRes'));set('gBal',v('qG'));set('penPaid',v('qPen'));set('isaPaid',v('qIsa'));
-  set('risk',st.risk);set('pen',st.pen);set('house',st.house);set('sBal',st.sBal);
-  $('asOf').value=ym(NOW);LS.set('asOf',$('asOf').value);J.set('events',[]);
-  $('out-q').innerHTML=`<div class="note" style="margin-top:8px">확정했습니다. 이제 ${ym(NOW)} 잔액부터 다시 추정합니다.${extra>=1e5?` 생활비통장에 한 달 이체액보다 ${won(extra)} 더 남아 있습니다. '이번 달' 탭에서 '기타'로 분배하세요.`:''}</div>`;
+  const note=(t,bad)=>{$('out-q').innerHTML=`<div class="${bad?'alert bad':'note'}" style="margin-top:8px">${t}</div>`};
+  if(thisMonth()!==qMonth){refresh();note('달이 바뀌어 다시 계산했습니다. 값을 확인하고 다시 눌러 주세요.',true);return}
+  const p=P(),st=estNow(p);
+  if(st.unk.length){note(`가격이나 환율이 없어 평가할 수 없는 종목(${st.unk.map(esc).join(', ')})이 있습니다. 잘못된 잔액이 저장되지 않도록 확정하지 않았습니다. 새로고침한 뒤 다시 해 주세요.`,true);return}
+  const f=x=>Math.round(x).toLocaleString('ko-KR'),extra=Math.max(0,v('qLiv')-costs(p,NOW,0).liv);
+  const hv=holdValue(J.get('hold',[]));
+  // 연금 잔액을 직접 고치지 않고 납입액만 고쳤으면, 그 차이만큼 잔액도 맞춘다. 등록한 종목 평가액보다 작아질 수는 없다
+  // 늘어난 납입액은, 이미 등록한 종목이 그 돈으로 산 것일 수 있으므로 종목 쪽에서 설명되지 않는 만큼만 더한다
+  const dp=v0('qPen')-st.penPaid,regB=J.get('hold',[]).filter(h=>h.acct==='연금저축').reduce((a,h)=>a+(h.b||0),0);
+  const pen=Math.max(hv['연금저축'],qEdit.has('qPenBal')?v0('qPenBal'):st.pen+(dp>0?Math.max(0,dp-Math.max(0,hv['연금저축']-regB)):dp)),risk=Math.max(hv.ISA+hv['일반'],qEdit.has('qRisk')?v0('qRisk'):st.risk);
+  const o={emer:f(v0('qEmer')),res:f(v0('qRes')),gBal:f(v0('qG')),short:f(v0('qShort')),penPaid:f(v0('qPen')),isaPaid:f(v0('qIsa')),risk:f(risk),pen:f(pen),house:f(st.house),sBal:f(st.sBal),asOf:ym(NOW),
+    ...putList('_events',evList().filter(late),'f'),_hold:JSON.stringify(J.get('hold',[]).map(h=>({...h,b:valueOf(h).val,bm:NOW})))};
+  if(!LS.setAll(o)){note('저장하지 못했습니다. 이전 값 그대로입니다.',true);return}
+  qEdit.clear();loadFields();
+  note(`확정했습니다. 이제 ${ym(NOW)} 잔액부터 다시 추정합니다.${extra>=1e5?` 생활비통장에 한 달 이체액보다 ${won(extra)} 더 남아 있습니다. '이번 달' 탭에서 '기타'로 분배하세요.`:''}`);
   refresh()}
 
 // ================= 미래 =================
 function forecast(p,st0,scn){
-  const st={...st0,short:0},E=schedule(p,scn,st0.d),rows=[],log={};let m30=null,gDone=null;
+  // 이미 가진 잠금 자사주: 모델이 아는 지급분이면 실제 보유액에 맞춰 조정, 모르는 것이면 팔지 않고 보유한다고 봄
+  const self=st0.self||0,own=ownOf(p,self,st0.d),extra=self>0&&!own?self:0;
+  const st={...st0,peak:st0.short||0},E=schedule(p,scn,own),rows=[],log={};let m30=null,gDone=null;
   for(let m=st0.d+1;m<=END;m++){
-    const sur=step(p,st,m,E,false);if(m===p.sStart)m30=sur;
-    for(const e of(E[m]||[])){const R=alloc(p,st,m,e.a,E);applyD(st,R.d,isaUse(st,R.d));
-      if(e.k!=='opi'){const y=Math.floor(m/12),l=log[y]=log[y]||{a:0,em:0,rs:0,pen:0,rp:0,iv:0,safe:0};l.a+=e.a;for(const k in R.d)l[k]+=R.d[k]}}
-    if(sur>=0){const R=alloc(p,st,m,sur,E);applyD(st,R.d,isaUse(st,R.d))}
-    else{let n=-sur;for(const k of['res','emer','risk']){const t=Math.min(st[k],n);st[k]-=t;n-=t}st.short+=n}
-    if(gDone===null&&st.gBal<=0)gDone=m;
-    if(m%12===11){const lk=lockedValue(p,m),fin=st.emer+st.res+st.risk+st.pen+lk;rows.push({y:Math.floor(m/12),fin,risk:st.risk,debt:st.sBal+st.gBal,nw:fin+st.house-st.sBal-st.gBal})}}
-  return{rows,short:st.short,m30,gDone,log}}
+    const X=accrue(p,st,m);if(m===p.sStart)m30=X.sur;
+    for(const e of(E[m]||[])){const R=settle(p,st,m,e.a,E);
+      if(e.k!=='opi'){const y=Math.floor(m/12),l=log[y]=log[y]||{a:0,tax:0,sh:0,em:0,rs:0,pen:0,rp:0,iv:0,safe:0};if(e.a<0)l.tax-=e.a;else l.a+=e.a;if(R)for(const k in R.d)l[k]+=R.d[k]}}
+    settle(p,st,m,X.sur,E);
+    if(gDone===null&&st0.gBal>0&&st.gBal<1)gDone=m;
+    if(m%12===11){const lk=lockedValue(p,m,own)+extra*Math.pow(1+p.px,(m-st0.d)/12),fin=st.emer+st.res+st.risk+st.pen+lk,debt=st.sBal+st.gBal+st.short;rows.push({y:Math.floor(m/12),fin,risk:st.risk,debt,nw:fin+st.house-debt})}}
+  return{rows,short:st.peak,m30,gDone,log}}
 function renderC(){
   const p=P(),st=estNow(p);
   if(!p.net){$('out-c').innerHTML='<div class="card note">설정을 입력하거나 데이터를 가져오세요.</div>';return}
@@ -428,16 +534,16 @@ function renderC(){
   let h=`<div class="card"><h2>미래 예측 (연 성과급 50% · 특별성과급 추정 반영)</h2><div class="kpi">
   <div><small>2030 순자산</small><span class="big">${eok(at(B,2030))}</span></div>
   <div><small>2040 순자산</small><span class="big">${eok(at(B,2040))}</span></div>
-  <div><small>보증대출 상환 완료</small><span class="big">${B.gDone?ym(B.gDone):'—'}</span></div>
+  <div><small>보증대출 상환 완료</small><span class="big">${st.gBal<=0?'대출 없음':B.gDone?ym(B.gDone):'—'}</span></div>
   <div><small>자금 부족</small><span class="big" style="color:${B.short>0?'var(--bad)':'var(--ok)'}">${B.short>0?man(B.short)+'원':'없음'}</span></div></div>`;
   h+=chart(B.rows)+'<table><tr><th>연말</th><th class="n">순자산</th><th class="n">금융자산</th><th class="n">그중 ETF</th><th class="n">부채</th></tr>'+
     B.rows.filter(r=>[y1,y1+1,y1+2,2030,2033,2036,2040].includes(r.y)).map(r=>`<tr><td>${r.y}</td><td class="n">${eok(r.nw)}</td><td class="n">${eok(r.fin)}</td><td class="n">${eok(r.risk)}</td><td class="n">${eok(r.debt)}</td></tr>`).join('')+'</table>';
-  h+=`<div class="note" style="margin-top:6px">${B.m30!==null?`원리금 상환 시작(${ym(p.sStart)}) 월 현금흐름 ${man(B.m30)}원은 상환 대비 적립금에서 메웁니다. `:''}금융자산에는 매도 대기 중인 자사주가 포함됩니다. 집값 연 ${(p.h*100).toFixed(1)}%, 주식 연 ${(p.mu*100).toFixed(1)}% 가정.</div></div>`;
+  h+=`<div class="note" style="margin-top:6px">${B.m30!==null&&B.m30<0?`원리금 상환 시작(${ym(p.sStart)}) 월 현금흐름 ${man(B.m30)}원은 상환 대비 적립금에서 메웁니다. `:''}금융자산에는 매도 대기 중인 자사주가 포함됩니다. 모자란 돈은 보증대출 금리로 빌렸다고 보고 부채에 더합니다. 집값 연 ${(p.h*100).toFixed(1)}%, 주식 연 ${(p.mu*100).toFixed(1)}% 가정.</div></div>`;
   const yrs=Object.keys(B.log).map(Number).sort((a,b)=>a-b);
   if(yrs.length){const T=yrs.reduce((a,y)=>{for(const k in B.log[y])a[k]=(a[k]||0)+B.log[y][k];return a},{});
-    h+='<div class="card"><h2>특별성과급 현금화 연도별 배분</h2><div class="scroll"><table><tr><th>연도</th><th class="n">현금화</th><th class="n">대출상환</th><th class="n">비상금·적립</th><th class="n">ETF·연금</th></tr>'+
-    yrs.map(y=>{const l=B.log[y];return`<tr><td>${y}</td><td class="n">${man(l.a)}</td><td class="n">${man(l.rp)}</td><td class="n">${man(l.em+l.rs+l.safe)}</td><td class="n">${man(l.iv+l.pen)}</td></tr>`}).join('')+
-    `<tr><td><b>합계</b></td><td class="n"><b>${man(T.a)}</b></td><td class="n">${pct(T.rp/T.a)}</td><td class="n">${pct((T.em+T.rs+T.safe)/T.a)}</td><td class="n">${pct((T.iv+T.pen)/T.a)}</td></tr></table></div></div>`}
+    const tx=T.tax>=1;h+='<div class="card"><h2>특별성과급 현금화 연도별 배분</h2><div class="scroll"><table><tr><th>연도</th><th class="n">현금화</th><th class="n">대출상환</th><th class="n">비상금·적립</th><th class="n">ETF·연금</th>'+(tx?'<th class="n">추가 납부 세금</th>':'')+'</tr>'+
+    yrs.map(y=>{const l=B.log[y];return`<tr><td>${y}</td><td class="n">${man(l.a)}</td><td class="n">${man(l.rp+l.sh)}</td><td class="n">${man(l.em+l.rs+l.safe)}</td><td class="n">${man(l.iv+l.pen)}</td>${tx?`<td class="n">${man(-l.tax)}</td>`:''}</tr>`}).join('')+
+    `<tr><td><b>합계</b></td><td class="n"><b>${man(T.a)}</b></td><td class="n">${pct((T.rp+T.sh)/T.a)}</td><td class="n">${pct((T.em+T.rs+T.safe)/T.a)}</td><td class="n">${pct((T.iv+T.pen)/T.a)}</td>${tx?`<td class="n">${man(-T.tax)}</td>`:''}</tr></table></div></div>`}
   h+='<div class="card"><h2>연 성과급 시나리오</h2><table><tr><th></th><th class="n">2030</th><th class="n">2040</th><th class="n">부족</th></tr>'+sc.map((s,i)=>`<tr><td>${s[0]}</td><td class="n">${eok(at(F[i],2030))}</td><td class="n">${eok(at(F[i],2040))}</td><td class="n">${F[i].short>0?'<span class="pill bad">'+man(F[i].short)+'</span>':'<span class="pill ok">없음</span>'}</td></tr>`).join('')+'</table></div>';
   $('out-c').innerHTML=h}
 function chart(rows){
@@ -450,13 +556,40 @@ function chart(rows){
   return`<svg viewBox="0 0 ${W} ${H}">${g}${line('nw','#2455d6')}${line('fin','#17803d')}<text x="${pl+6}" y="${pt+14}" font-size="11" fill="#2455d6">● 순자산</text><text x="${pl+66}" y="${pt+14}" font-size="11" fill="#17803d">● 금융자산</text></svg>`}
 
 // ================= 데이터 내보내기/가져오기 =================
-function exportData(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(K))o[k.slice(K.length)]=localStorage.getItem(k)}}catch(e){}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download='money-plan-data.json';a.click()}
-$('fImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());for(const k in o)LS.set(k,o[k]);location.reload()}catch(err){$('fImp').insertAdjacentHTML('afterend','<div class="note">파일을 읽지 못했습니다.</div>')}};
+function download(name,o){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download=name;a.click()}
+const exportData=()=>download('money-plan-data.json',localData());
+// 기록·종목 목록이 올바른 모양인지 확인하고 숫자로 정리. 잘못된 파일이면 예외
+const KNOWN=new Set([...FIELDS.map(e=>e.id),'_events','_hold','_gone']);
+function cleanData(o){if(!o||typeof o!=='object'||Array.isArray(o))throw 0;const r={};
+  for(const k in o)if(KNOWN.has(k)&&!SKIP.includes(k)&&o[k]!==null)r[k]=typeof o[k]==='string'?o[k]:JSON.stringify(o[k]);
+  if('_gone'in r){const g=JSON.parse(r._gone);if(!g||typeof g!=='object'||Array.isArray(g))throw 0}
+  for(const k of LISTS)if(k in r){const L=JSON.parse(r[k]);if(!Array.isArray(L)||L.some(x=>!x||typeof x!=='object'))throw 0;
+    r[k]=JSON.stringify(k==='_hold'?L.map(h=>({...h,code:String(h.code||''),acct:String(h.acct||''),qty:num(h.qty),avg:num(h.avg)})):L.map(e=>{const d={sh:num(e.d?.sh??0)};for(const q of['em','rs','pen','rp','iv','safe']){if(!Number.isFinite(e.d?.[q]))throw 0;d[q]=e.d[q]}
+      if(!Number.isFinite(e.m)||!Number.isFinite(e.amt))throw 0;return{...e,isa:num(e.isa??0),d}}))}
+  return r}
+$('fImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const bad=t=>$('fImp').insertAdjacentHTML('afterend',`<div class="note">${t}</div>`);
+  let o;try{const x=JSON.parse(await f.text());o=cleanData(x&&x.v===2?x.data:x);if(!Object.keys(o).length)throw 0}catch(err){bad('파일을 읽지 못했습니다. 기존 데이터는 그대로입니다.');return}
+  if(!confirm('이 기기의 설정과 기록을 가져온 파일 내용으로 바꿀까요?'))return;
+  // 섞이지 않게 전체를 바꾸고, 저장소 파일이 바로 덮지 않도록 기준을 남긴다
+  const cur=localData(),base=J.get('base',null),g={...goneOf(o),...goneOf(cur)},all={};for(const k in cur)all[k]=null;
+  // 백업에 없는 기록은 삭제로 남긴다. 지웠던 기록을 복원한 것은 새 기록으로 바꿔 다시 지워지지 않게 하고, 나머지는 같은 기록으로 유지한다
+  const seen=[cur,base&&typeof base==='object'?base:{}];seen.forEach(x=>Object.assign(g,goneOf(x)));
+  LISTS.forEach(k=>{if(k in o)o[k]=reviveIds(k,o,g);const keep=keyed(parse(o,k));
+    for(const src of seen)for(const id of keyed(parse(src,k)).keys())if(!keep.has(id))g[k+id]='x';
+    for(const id of keep.keys())delete g[k+id]});
+  o._gone=JSON.stringify(g);
+  if(!base)all._base='"imported"'; // 저장소를 아직 못 받은 기기: 처음 받는 파일을 비교 기준으로만 쓴다
+  if(LS.setAll({...all,...o}))location.reload();else bad('저장하지 못했습니다. 기존 데이터는 그대로입니다.')};
 $('btnExp').onclick=exportData;
 $('btnA').onclick=runA;$('btnQ').onclick=confirmQ;
 $('btnH').onclick=()=>{const code=$('hCode').value.trim().toUpperCase(),qty=num($('hQty').value),avg=num($('hAvg').value);
-  if(!code||!qty)return;const h=J.get('hold',[]);h.push({acct:$('hAcct').value,code,qty,avg});J.set('hold',h);$('hCode').value=$('hQty').value=$('hAvg').value='';refresh()};
+  if(!code||!(qty>0)||avg<0){$('pxInfo').textContent='종목코드와 0보다 큰 수량을 넣으세요. 매수가는 음수일 수 없습니다.';return}
+  pinAsOf();
+  // b: ETF·연금저축 잔액 중 이 종목으로 옮겨진 것으로 보는 금액. 아직 등록하지 않은 잔액까지만 빼서 이중 계산과 누락을 막는다
+  const h=J.get('hold',[]),x={acct:$('hAcct').value,code,qty,avg,t:Date.now()},w=valueOf(x),free=estNow(P()).free;
+  if($('hSrc').value&&['ISA','일반'].includes(x.acct))x.src='res';
+  if(!w.known){$('pxInfo').textContent=curOf(x)==='USD'&&!fxOf('USD')?'환율을 불러오지 못해 등록할 수 없습니다. 새로고침한 뒤 다시 해 주세요.':'현재가가 없는 종목입니다. 평균 매수가를 넣어 주세요.';return}
+  x.b=Math.min(w.val,x.src?free.res:x.acct==='연금저축'?free.pen:x.acct==='자사주(잠금)'?0:free.risk);x.bm=Math.max(asOfM(),NOW);h.push(x);if(!J.set('hold',h))return;$('hCode').value=$('hQty').value=$('hAvg').value='';refresh()};
 
 
 // ================= 암호화 설정 파일 동기화 =================
@@ -466,24 +599,79 @@ async function keyFrom(pw,salt,it){const k=await crypto.subtle.importKey('raw',n
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function decryptFile(f,pw){const key=await keyFrom(pw,ub64(f.salt),f.it);
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(f.iv)},key,ub64(f.ct))))}
-async function encryptObj(o,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),it=310000,key=await keyFrom(pw,salt,it);
-  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(o)));
-  return{v:1,it,salt:b64(salt),iv:b64(iv),ct:b64(ct),updated:new Date().toISOString()}}
-function localData(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(K)&&!['_pw','_remoteT'].includes(k.slice(K.length)))o[k.slice(K.length)]=localStorage.getItem(k)}}catch(e){}return o}
+// 기기에만 두고 파일에는 넣지 않는 키
+const SKIP=['_pw','_remoteT','_base','_px','pwNew','kind'],LISTS=['_events','_hold'];
+// 분기 점검으로 한꺼번에 확정되는 잔액: 일부만 섞이면 안 되므로 한 묶음으로 고른다
+const BAL=['asOf','emer','res','risk','pen','penPaid','isaPaid','house','sBal','gBal','short'];
+function localData(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(K)&&!SKIP.includes(k.slice(K.length)))o[k.slice(K.length)]=localStorage.getItem(k)}}catch(e){}return o}
+const nz=x=>x===undefined||x===null?null:String(x).replace(/,/g,'');
+const parse=(o,k)=>{try{return JSON.parse(o[k]||'[]')||[]}catch(e){return[]}};
+// 목록을 고유 이름으로 묶기 (같은 내용이 두 번 있으면 번호를 붙여 둘 다 유지)
+function keyed(L){const M=new Map(),n={};L.forEach(x=>{const b=String(x.t??[x.acct,x.code,x.qty,x.avg,x.m,x.amt].join('|'));n[b]=(n[b]||0)+1;M.set(b+'#'+n[b],x)});return M}
+// 3방향 병합: base=마지막으로 받은 파일, loc=이 기기, rem=새 파일
+// 저장되지 않은 항목은 기본값으로 보고 비교한다 (기본값으로 되돌린 것도 변경으로 인식)
+const DEF=Object.fromEntries(FIELDS.map(e=>[e.id,defOf(e)])),eff=(o,k)=>nz(o[k]??DEF[k]),same3=(a,b,k)=>eff(a,k)===eff(b,k);
+// 지운 기록을 남긴다: x=사용자가 삭제, f=분기 점검으로 잔액에 합쳐짐.
+// 파일에 없다는 이유만으로 지우면, 옛 화면에서 만든 파일이 다른 기기의 기록을 없앤다
+const goneOf=o=>{try{return JSON.parse(o._gone||'{}')||{}}catch(e){return{}}};
+function reviveIds(k,o,g){let n=0;const ids=[...keyed(parse(o,k)).keys()];return JSON.stringify(parse(o,k).map((x,i)=>g[k+ids[i]]==='x'?{...x,t:Date.now()+Math.random()+n++}:x))}
+function putList(k,L,why){const o=localData(),g=goneOf(o),now=keyed(L);for(const id of keyed(parse(o,k)).keys())if(!now.has(id))g[k+id]=why;return{[k]:JSON.stringify(L),_gone:JSON.stringify(g)}}
+const core=x=>{const{b,bm,...r}=x;return JSON.stringify(Object.entries(r).sort())}; // b·bm은 잔액 묶음에 딸린 값이라 따로 비교
+function merge(B0,loc,rem){ // B0=null이면 기준을 모름: 이 기기에 저장된 값은 모두 직접 정한 것으로 본다
+  const base=B0||{},chL=k=>B0?!same3(loc,base,k):nz(loc[k])!==null;
+  const out={},lc=BAL.some(k=>(B0||k!=='asOf')&&chL(k)),rc=BAL.some(k=>!same3(rem,base,k));
+  const balRem=rc&&(!lc||mi(eff(rem,'asOf'))>mi(eff(loc,'asOf')));
+  for(const{id:k}of FIELDS){if(SKIP.includes(k)||same3(rem,loc,k))continue;
+    if(BAL.includes(k)?balRem:!chL(k))out[k]=rem[k]??null}
+  const gl=goneOf(loc),gr=goneOf(rem),G={...gl,...gr},balSame=balRem||BAL.every(k=>same3(rem,loc,k));
+  for(const k of LISTS){const B=keyed(parse(base,k)),L=keyed(parse(loc,k)),M=keyed(parse(rem,k)),r=[];
+    for(const[id,x]of L){const y=M.get(id),o=B.get(id),w=gr[k+id];
+      if(w==='x'||(w==='f'&&balSame))continue;
+      delete G[k+id]; // 잔액을 이 기기 값으로 두면, 다른 기기에서 잔액에 합친 기록도 여기서는 남긴다
+      r.push(!y?x:balRem?(o&&core(y)===core(o)?{...x,b:y.b,bm:y.bm}:y):o&&core(x)===core(o)?{...y,b:x.b,bm:x.bm}:x)}
+    for(const[id,x]of M){if(L.has(id))continue;
+      if(gl[k+id]==='f'&&balRem){delete G[k+id];r.push(x)} // 이 기기의 확정 대신 다른 기기 잔액을 쓰므로 되살림
+      else if(gl[k+id])continue;
+      else if(B.has(id))G[k+id]='x';
+      else r.push(x)}
+    if(JSON.stringify(r)!==JSON.stringify(parse(loc,k)))out[k]=JSON.stringify(r)}
+  if(JSON.stringify(G)!==JSON.stringify(gl))out._gone=JSON.stringify(G);
+  return out}
+// 저장소 파일과 다른 항목 수
+function diffCount(rem){const loc=localData();let n=0;
+  FIELDS.forEach(e=>{if(!SKIP.includes(e.id)&&!same3(loc,rem,e.id))n++});
+  LISTS.forEach(k=>{const a=keyed(parse(loc,k)),b=keyed(parse(rem,k));for(const[x,y]of a)if(!b.has(x)||core(b.get(x))!==core(y))n++;for(const x of b.keys())if(!a.has(x))n++});return n}
 let REMOTE=null;
+// 없음(404)과 일시적인 실패를 구분: 실패했을 때 예전 파일로 넘어가면 옛 값이 섞인다
+async function getJSON(u){try{const r=await fetch(u+'?ts='+Date.now(),{cache:'no-store'});if(r.status===404)return{none:true};if(r.ok)return{f:await r.json()}}catch(e){}return{}}
 async function syncRemote(){
-  let f=null;try{const r=await fetch('data.enc.json?ts='+Date.now(),{cache:'no-store'});if(r.ok)f=await r.json()}catch(e){}
-  REMOTE=f;
-  if(!f){showSync('설정 파일 없음');return}
-  const pw=LS.get('_pw','');
-  if(!pw){$('pwCard').classList.remove('hide');showSync('비밀번호 필요');return}
-  try{const o=await decryptFile(f,pw);$('pwCard').classList.add('hide');
-    if(LS.get('_remoteT','')!==f.updated){for(const k in o)LS.set(k,o[k]);LS.set('_remoteT',f.updated);loadFields();showSync('설정 파일 새 버전 적용',f.updated)}
-    else showSync('설정 파일 최신',f.updated)}
-  catch(e){$('pwCard').classList.remove('hide');$('pwMsg').textContent='비밀번호가 맞지 않습니다.';showSync('비밀번호 확인 필요')}}
+  const fail=()=>{showSync('설정 파일을 불러오지 못해 이 기기 데이터를 씁니다');return false},pw=LS.get('_pw',''),t0=LS.get('_remoteT','');
+  let{f,none}=await getJSON('data.json'),o=null,B=J.get('base',null);const plain=!!f;
+  if(!f&&!none)return fail();
+  if(f){try{o=cleanData(f.data);if(!Object.keys(o).length)throw 0}catch(e){showSync('설정 파일 형식 오류');return}
+    // 예전 버전에서 넘어온 기기: 마지막으로 받았던 암호화 파일을 비교 기준으로 삼는다
+    if(!B&&t0&&pw){const x=(await getJSON('data.enc.json')).f;if(x?.updated===t0)try{B=cleanData(await decryptFile(x,pw))}catch(e){}}}
+  else{ // 전환 전: 예전 암호화 파일
+    const x=await getJSON('data.enc.json');f=x.f;
+    if(!f){if(!x.none)return fail();showSync('설정 파일 없음');return}
+    $('btnOld').classList.toggle('hide',!!pw);
+    if(!pw){const has=LS.get('net',null)!==null;if(!has)$('pwCard').classList.remove('hide');showSync(has?'이 기기 데이터':'비밀번호 필요');return}
+    try{o=cleanData(await decryptFile(f,pw))}catch(e){$('pwCard').classList.remove('hide');$('pwMsg').textContent='비밀번호가 맞지 않습니다.';showSync('비밀번호 확인 필요');return}}
+  REMOTE=o;$('pwCard').classList.add('hide');
+  if(plain)$('btnOld').classList.add('hide');
+  const imported=B==='imported',has0=!!B&&!imported&&!!J.get('base',null);if(imported){B=o;const L=localData(),up={};LISTS.forEach(k=>{if(k in L)up[k]=reviveIds(k,L,goneOf(o))});if(!LS.setAll(up))return false}
+  const same=B?JSON.stringify(B)===JSON.stringify(o):!!t0&&t0===f.updated;
+  if(!has0||!same||(plain&&pw)){
+    const up=has0&&same?{}:merge(same?o:B,localData(),o); // 기준이 처음 생길 때도, 기준에 있는데 이 기기에 없는 기록은 삭제한 것으로 남긴다
+    if(!LS.setAll({...up,_base:JSON.stringify(o),_remoteT:f.updated||'',...(plain?{_pw:null}:{})})){showSync('설정 파일을 저장하지 못했습니다');return false}
+    if(Object.keys(up).length)loadFields()}
+  showSync(same?'설정 파일 최신':'설정 파일 새 버전 적용',f.updated)}
 let SYNC='';
-function showSync(s,u){SYNC=s+(u?` (${new Date(u).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'})})`:'');renderSyncInfo()}
-function renderSyncInfo(){$('syncInfo').textContent=[SYNC,PRICES?.updated?'주가 '+PRICES.updated:''].filter(Boolean).join(' · ')}
+function showSync(s,u){SYNC=s+(u?` (${isNaN(new Date(u))?u:new Date(u).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'})})`:'');renderSyncInfo()}
+function renderSyncInfo(){const n=REMOTE?diffCount(REMOTE):0;
+  $('syncDiff').textContent=n?`이 기기에만 있는 변경이 ${n}건 있습니다. 파일을 만들어 올리기 전에는 다른 기기에 보이지 않습니다.`:'';
+  $('btnReset').classList.toggle('hide',!n);
+$('syncInfo').textContent=[SYNC,n?`이 기기 변경 ${n}건`:'',PRICES?.updated?'주가 '+PRICES.updated:''].filter(Boolean).join(' · ')}
 async function syncAll(){$('btnSync').disabled=true;$('btnSync').textContent='불러오는 중';await Promise.all([syncRemote(),loadPrices()]);
   $('btnSync').disabled=false;$('btnSync').textContent='새로고침';renderSyncInfo();refresh()}
 $('btnSync').onclick=syncAll;
@@ -497,7 +685,7 @@ const AI_PROMPT=`당신은 한국 개인 재무 상담가입니다. 아래는 �
 - 제도: 연금저축·ISA 한도와 세액공제, 이자소득세 변경 여부
 
 [판단 기준 — 앱의 배분 원칙과 같은 틀]
-1. 비상금(필수지출 6개월) 부족하면 최우선
+1. '부족해서 빌린 돈'이 있으면 그것부터 상환, 그다음 비상금(필수지출 6개월) 부족분
 2. 원리금 상환 시작 전 '상환 대비 적립' 진행률, 늦으면 성과급을 이쪽으로
 3. 세후 예금금리 = 금리×(1−0.154). 보증대출 금리보다 낮으면 비상금·상환대비를 넘는 안전자산은 대출 상환이 우위인지 숫자로 비교
 4. 위험자산 비중 w* = (기대수익−기준금리)/(γσ²). 보증대출이 남아 있으면 기준금리=대출금리. 시장 상황상 가정을 바꿀 근거가 있으면 제시
@@ -523,7 +711,7 @@ function consultText(){
     parts.push(`### ${name}\n`+$('t-'+k).innerText.replace(/\n{3,}/g,'\n\n').trim())}
   TAB=prev;['a','b','c'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==prev));
   opened.forEach(d=>d.open=false);refresh();
-  const raw=localData();delete raw._pw;delete raw._remoteT;
+  const raw=localData();
   return `${AI_PROMPT}\n\n오늘: ${new Date().toLocaleDateString('ko-KR')}\n주가 기준: ${PRICES?.updated||'없음'} (종목별 가격일이 오늘과 다르거나 실패 목록에 있으면 오래된 가격이니 웹에서 현재가를 확인할 것)
 종목별 가격일: ${Object.entries(PRICES?.items||{}).map(([c,x])=>`${c} ${x.name||''} ${x.price} ${x.cur||''} (${x.date||'날짜 없음'})`).join('; ')||'없음'}
 갱신 실패 종목: ${(PRICES?.failed||[]).join(', ')||'없음'}\n\n## 앱 계산 결과\n${parts.join('\n\n')}\n\n## 원본 설정값\n${JSON.stringify(raw)}`}
@@ -545,19 +733,27 @@ $('btnAI').onclick=()=>{AI_TXT=consultText();$('aiText').value=AI_TXT;$('aiCard'
 $('btnAIc').onclick=()=>{aiCopy()};
 $('btnAIx').onclick=()=>$('aiCard').classList.add('hide');
 
-$('btnPw').onclick=()=>{LS.set('_pw',$('pw').value);LS.set('_remoteT','');$('pwMsg').textContent='';$('pw').value='';syncAll()};
-$('btnForget').onclick=()=>{try{localStorage.removeItem(K+'_pw')}catch(e){}showSync('비밀번호를 지웠습니다')};
-$('btnEnc').onclick=async()=>{const pw=$('pwNew').value;if(pw.length<8){alertNote('btnEnc','비밀번호는 8자 이상으로 하세요.');return}
-  const f=await encryptObj(localData(),pw);LS.set('_pw',pw);LS.set('_remoteT',f.updated);
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(f)],{type:'application/json'}));a.download='data.enc.json';a.click();
-  $('pwNew').value='';alertNote('btnEnc','data.enc.json을 받았습니다. GitHub 저장소에 같은 이름으로 업로드하세요.')};
-function alertNote(id,msg){const n=document.createElement('div');n.className='note';n.textContent=msg;$(id).parentElement.after(n);setTimeout(()=>n.remove(),8000)}
+$('btnPw').onclick=()=>{LS.set('_pw',$('pw').value);$('pwMsg').textContent='';$('pw').value='';syncAll()};
+$('btnEnc').onclick=async()=>{ // 최신 파일과 먼저 합친 뒤 만든다. 못 받았으면 옛 값이 섞인 파일이 되므로 만들지 않는다
+  if(await syncRemote()===false){alertNote('btnEnc','저장소의 최신 파일을 불러오지 못해 만들지 않았습니다. 잠시 뒤 다시 눌러 주세요.');return}
+  refresh();
+  if(!Object.keys(localData()).length){alertNote('btnEnc','설정이 비어 있어 파일을 만들지 않았습니다.');return}
+  download('data.json',{v:2,updated:new Date().toISOString(),data:localData()});
+  alertNote('btnEnc','data.json을 받았습니다. GitHub 저장소에 같은 이름으로 업로드하세요.')};
+$('btnOld').onclick=()=>{$('pwCard').classList.remove('hide');$('pwCard').scrollIntoView();$('pw').focus()};
+$('btnReset').onclick=()=>{if(!REMOTE||!confirm('이 기기에서 바꾼 설정과 기록을 버리고 저장소 파일 내용으로 맞출까요?'))return;
+  const all={};for(const k in localData())all[k]=null;
+  if(LS.setAll({...all,...REMOTE,_base:JSON.stringify(REMOTE)}))location.reload()};
+// 다른 탭에서 바꾼 값을 이 탭에도 반영 (옛 값으로 덮어쓰는 것 방지)
+addEventListener('storage',e=>{if(e.key===null||(e.key.startsWith(K)&&!SKIP.includes(e.key.slice(K.length)))){loadFields();refresh();renderSyncInfo()}});
+try{localStorage.removeItem(K+'pwNew')}catch(e){}
+function alertNote(id,msg){const n=document.createElement('div');n.className='note';n.textContent=msg;$(id).after(n);setTimeout(()=>n.remove(),8000)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncAll()});
 setInterval(()=>{if(document.visibilityState==='visible')syncAll()},30*60*1000);
 
 let TAB='a';
-function refresh(){$('banner').classList.toggle('hide',v('net')>0||!!REMOTE);
-  if(TAB==='a'){renderPlan();renderRule();renderD()}if(TAB==='b')renderB();if(TAB==='c')renderC()}
+function refresh(){NOW=thisMonth();migrateHold();$('banner').classList.toggle('hide',v('net')>0||!!REMOTE);
+  if(TAB==='a'){renderPlan();renderRule();renderD()}if(TAB==='b')renderB();if(TAB==='c')renderC();renderSyncInfo()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
   ['a','b','c'].forEach(k=>$('t-'+k).classList.toggle('hide',k!==TAB));refresh()});
