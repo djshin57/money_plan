@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-22 16:38 KST",
+ "updated": "2026-12-23 00:17 KST",
  "fx": {
-  "USDKRW": 1340.72
+  "USDKRW": 1337.24
  },
  "items": {
   "005930": {
    "name": "삼성전자",
-   "price": 178500.0,
+   "price": 177600.0,
    "cur": "KRW",
    "date": "2026-12-22"
   },
@@ -36,15 +36,15 @@
   },
   "QQQ": {
    "name": "Invesco QQQ Trust",
-   "price": 677.99,
+   "price": 668.255,
    "cur": "USD",
-   "date": "2026-12-21"
+   "date": "2026-12-22"
   },
   "SOXX": {
    "name": "iShares Semiconductor ETF",
-   "price": 147.52,
+   "price": 139.08,
    "cur": "USD",
-   "date": "2026-12-21"
+   "date": "2026-12-22"
   }
  },
  "failed": []
