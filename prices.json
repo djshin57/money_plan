@@ -1,50 +1,50 @@
 {
- "updated": "2026-12-24 10:44 KST",
+ "updated": "2026-12-25 00:06 KST",
  "fx": {
-  "USDKRW": 1335.88
+  "USDKRW": 1332.91
  },
  "items": {
   "005930": {
    "name": "삼성전자",
-   "price": 183300.0,
+   "price": 183900.0,
    "cur": "KRW",
    "date": "2026-12-24"
   },
   "379800": {
    "name": "KODEX 미국S&P500",
-   "price": 22190.0,
+   "price": 22210.0,
    "cur": "KRW",
    "date": "2026-12-24"
   },
   "360750": {
    "name": "TIGER 미국S&P500",
-   "price": 24475.0,
+   "price": 24500.0,
    "cur": "KRW",
    "date": "2026-12-24"
   },
   "133690": {
    "name": "TIGER 미국나스닥100",
-   "price": 164715.0,
+   "price": 164770.0,
    "cur": "KRW",
    "date": "2026-12-24"
   },
   "411060": {
    "name": "ACE KRX금현물",
-   "price": 21765.0,
+   "price": 21920.0,
    "cur": "KRW",
    "date": "2026-12-24"
   },
   "QQQ": {
    "name": "Invesco QQQ Trust",
-   "price": 677.26,
+   "price": 682.65,
    "cur": "USD",
-   "date": "2026-12-23"
+   "date": "2026-12-24"
   },
   "SOXX": {
    "name": "iShares Semiconductor ETF",
-   "price": 143.13,
+   "price": 143.56,
    "cur": "USD",
-   "date": "2026-12-23"
+   "date": "2026-12-24"
   }
  },
  "failed": []
