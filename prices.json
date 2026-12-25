@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-25 00:06 KST",
+ "updated": "2026-12-25 10:38 KST",
  "fx": {
-  "USDKRW": 1332.91
+  "USDKRW": 1333.06
  },
  "items": {
   "005930": {
@@ -36,13 +36,13 @@
   },
   "QQQ": {
    "name": "Invesco QQQ Trust",
-   "price": 682.65,
+   "price": 680.84,
    "cur": "USD",
    "date": "2026-12-24"
   },
   "SOXX": {
    "name": "iShares Semiconductor ETF",
-   "price": 143.56,
+   "price": 141.76,
    "cur": "USD",
    "date": "2026-12-24"
   }
